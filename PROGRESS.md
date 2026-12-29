@@ -2,13 +2,13 @@
 
 ## Concluído
 
-- Base remota `main` identificada em `8e94c64e7ce993f0132249e71cfd8cd07c208d94`. Ramo de trabalho `auditoria-irt-2026` aprovado para integração e publicação.
+- Base remota `main` identificada em `8e94c64e7ce993f0132249e71cfd8cd07c208d94`. Ramo `auditoria-irt-2026` integrado em `main` pelo commit `8e90db954c9e8a6f25235e37ecd3100a95db3d1b` e publicado com a etiqueta anotada `irt-2026-v1.0.0`.
 - Confirmadas as regras do OGE, do Código do IRT e da protecção social obrigatória. Verificados o PDF oficial do Anexo I no Ministério das Finanças e o fac-símile INSS do Decreto Presidencial n.º 227/18. A matriz de incidência, a vigência, as regressões e as questões pendentes constam de [AUDITORIA.md](AUDITORIA.md).
 - Separado o motor puro de 2026 do HTML. Corrigidos o arredondamento e a contabilidade dos valores intermédios, o cálculo inverso, os serviços e a integração WebMCP.
 - Suite integral em Node 24 e Python 3.12 aprovada. Sete grupos de testes, incluindo 28 800 combinações salariais, verificação dos limites de todos os escalões, enumeração independente do cálculo inverso e do serviço e casos extremos e inválidos.
 - Chromium 156 aprovado a 1280, 390, 320 e 280 px. Confirmados os três modos, WebMCP nativo em desktop e mobile, o registo legado e o funcionamento da interface sem a API.
-- Validação em GitHub Actions aprovada no primeiro commit com o workflow de CI. A configuração Azure foi analisada e corrigida no ramo e o pacote estático foi verificado com os dois ficheiros servidos na pré-visualização da Cloud. [Execução de CI](https://github.com/proftug4/simulador_irt/actions/runs/52581077500)
-- O GitHub Pages está configurado em `main:/`, com HTTP 200 e o HTML da revisão de partida. O Azure devolve a página inicial genérica e a falha de publicação anterior já não tem logs disponíveis. [GitHub Pages](https://proftug4.github.io/simulador_irt/) · [Execução do Azure](https://github.com/proftug4/simulador_irt/actions/runs/35652303658)
+- Validação em GitHub Actions aprovada tanto na `main` como na etiqueta. [CI da main](https://github.com/proftug4/simulador_irt/actions/runs/52583191606) · [CI da etiqueta](https://github.com/proftug4/simulador_irt/actions/runs/52583192684)
+- GitHub Pages e Azure publicaram a versão consolidada. Os dois endereços serviram o HTML e o motor exactos da etiqueta, verificados byte a byte. O Chromium repetiu a suite completa nos dois endereços públicos. [GitHub Pages](https://proftug4.github.io/simulador_irt/) · [Azure](https://yellow-wave-0c7479d10.4.azurestaticapps.net/)
 
 ## Decisões e questões abertas
 
@@ -19,8 +19,10 @@
 
 ## Publicação e reversão
 
-- A produção do GitHub Pages tem como fonte `main:/`. O segundo canal é o recurso Azure Static Web Apps `yellow-wave-0c7479d10`, com upload pelo workflow do repositório.
-- A referência de reversão é `8e94c64e7ce993f0132249e71cfd8cd07c208d94`. A reversão do commit de integração com `git revert -m 1 <commit-de-integração>` cria um novo commit que repõe a árvore anterior sem reescrever o histórico. Verificar novamente ambos os endereços após devida publicação. A reversão no Azure depende de autenticação válida no recurso.
+- GitHub Pages publicou a partir de `main:/`. O Azure publicou o pacote estático com o HTML e o motor no recurso `yellow-wave-0c7479d10`. Os dois workflows concluíram com sucesso. [GitHub Pages](https://github.com/proftug4/simulador_irt/actions/runs/52583190238) · [Azure](https://github.com/proftug4/simulador_irt/actions/runs/52583191766)
+- Antes da integração, o Azure apresentava a página inicial genérica e a execução anterior tinha falhado com os logs já arquivados. A nova execução e a verificação pública confirmaram o restabelecimento da publicação. O GitHub Pages ainda serviu a revisão anterior enquanto o novo workflow corria e passou depois a servir a consolidação. [Execução Azure anterior](https://github.com/proftug4/simulador_irt/actions/runs/35652303658)
+- A referência anterior é `8e94c64e7ce993f0132249e71cfd8cd07c208d94`. Numa cópia descartável, `git revert --no-commit -m 1 8e90db9` sobre o commit de integração repôs exactamente a árvore anterior.
+- Para reverter só a aplicação nos dois canais, criar um novo commit na `main` com `git restore --source=8e94c64 -- index.html`, mantendo os workflows actuais e o `payroll.js` no pacote Azure. O HTML anterior é autónomo. O restauro do ficheiro e a montagem do pacote foram ensaiados localmente. A produção ficou na versão consolidada. Após uma reversão real, comparar o HTML servido por ambos os endereços com o blob anterior `29b61442305023f588307856844e96670f8df04c`.
 
 ## Retoma
 
