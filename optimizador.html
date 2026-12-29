@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-AO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="theme-color" content="#102a43">
+<title>Optimizador remuneratório · Angola 2027</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="optimizador.css">
+<script defer src="math_core.js"></script>
+<script defer src="payroll.js"></script>
+<script defer src="irps.js"></script>
+<script defer src="annual.js"></script>
+<script defer src="optimiser.js"></script>
+<script defer src="optimizador.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#f2c94c"/><path d="M12 34V24m12 10V17m12 17V10" stroke="#102a43" stroke-width="6"/></svg>
+  <div><div class="over">Angola · Categoria A · IRPS 2027</div><h1>Optimizador remuneratório</h1></div>
+  <a href="index.html">Simulador mensal</a>
+</div></header>
+<main class="wrap">
+<noscript>Active o JavaScript para simular localmente.</noscript>
+<div class="intro"><p>Compare propostas de remuneração para um ano completo. Todos os montantes estão em Kz.</p><button type="button" id="reset">Repor exemplo</button></div>
+<form id="setup" autocomplete="off" novalidate>
+<div class="editor panel">
+<section>
+<div class="heading"><h2>Objectivo</h2><label class="compact"><span class="sr">Contrato</span><select id="contract"><option value="new">Nova contratação</option><option value="existing">Contrato existente</option></select></label></div>
+<fieldset class="modes"><legend class="sr">Modalidade</legend>
+<label><input type="radio" name="mode" value="M1" checked><span>Bruto fixo</span></label>
+<label><input type="radio" name="mode" value="M2"><span>Líquido alvo</span></label>
+<label><input type="radio" name="mode" value="M3"><span>Orçamento</span></label>
+</fieldset>
+<p id="objective"></p>
+<div id="m1" class="fields"><label>Bruto mensal fixo<input id="gross" value="300000"></label></div>
+<div id="m2" hidden><div class="fields">
+<label>Líquido mínimo<input id="target" value="250000"></label>
+<label>Aplicar ao<select id="metric"><option value="net_month">Mês normal</option><option value="min_ordinary">Mínimo ordinário</option><option value="min_effective">Mínimo efectivo</option><option value="net_year">Total anual</option></select></label>
+<label>Custo a minimizar<select id="cost"><option value="cost_month">Mensal normal</option><option value="cost_year">Anual</option></select></label>
+</div><button id="preset" type="button">Carregar exemplo de 250 000 Kz</button>
+<small id="presetNote">Para nova contratação. Substitui os dados por um exemplo sintético com pesquisa focalizada.</small></div>
+<div id="m3" hidden><label>Orçamento patronal anual<input id="budget" value="4200000"></label></div>
+</section>
+<section>
+<h2>Composição de referência</h2>
+<p>Indique o ponto de partida. A referência e as propostas usam os mesmos calendários e percentagens.</p>
+<div id="refFields" class="fields"></div>
+</section>
+<section id="existing" hidden>
+<h2>Direitos do contrato existente</h2>
+<p>Declare os pisos garantidos. Esta simulação não reconstitui o histórico do trabalhador.</p>
+<div class="fields">
+<label>Vencimento base<select id="preserve"><option value="floor">Pelo menos o actual</option><option value="exact">Exactamente o actual</option></select></label>
+<label>Bruto anual garantido<input id="minGross"></label>
+<label>Férias · mínimo nominal<input id="minF"></label>
+<label>Natal · mínimo nominal<input id="minN"></label>
+</div>
+<label class="check"><input type="checkbox" id="restructure">Confirmo a admissibilidade de reestruturar rubricas de alimentação, transporte ou outros complementos apenas para esta simulação.</label>
+<button type="button" id="protect">Aplicar rubricas actuais como pisos</button>
+</section>
+<details open><summary>Limites da pesquisa</summary>
+<p>Os extremos entram na grelha. O passo e a âncora definem os pontos intermédios.</p>
+<div id="axes"></div>
+<div class="fields">
+<label>Outros fixos na proposta<input id="other" value="0"></label>
+<label>Piso de remuneração mensal<input id="minimum"></label>
+</div>
+<small id="floorHelp"></small>
+<button id="coarse" type="button">Usar passos de 5 000 Kz</button>
+</details>
+<details id="schedule"><summary>Calendário e gratificações</summary>
+<p>12 meses de serviço, base constante e um pagamento por gratificação. O mês de pagamento pode coincidir.</p>
+<div class="fields" id="dates"></div>
+<button type="button" id="csjb">Aplicar CSJB · 12 meses de cada</button>
+<label>Situação contributiva<select id="status"><option value="normal">Normal</option><option value="retired">Reformado</option></select></label>
+<small>Estas escolhas ficam fixas durante a pesquisa.</small>
+</details>
+<details id="advanced"><summary>Garantias e precisão</summary>
+<p>Garantias adicionais de líquido. Deixe em branco para não exigir o respectivo mínimo.</p>
+<div id="guarantees" class="fields"></div>
+<label>Objectivos de Pareto<select id="fifth"><option value="">4 · Líquidos e custos mensais e anuais</option><option value="b">5 · Incluir também o maior base</option><option value="min_ordinary">5 · Incluir também o maior mínimo ordinário</option></select></label>
+<label class="check"><input type="checkbox" id="refine">Refinar uma amostra em torno dos extremos e de outros pontos da fronteira</label>
+<div class="fields" id="refineFields" hidden><label>Passo local<input id="fine" value="100"></label><label>Raio local<input id="radius" value="1000"></label></div>
+<label>Máximo de avaliações<input id="limit" inputmode="numeric"></label>
+</details>
+</div>
+<aside>
+<section class="panel reference">
+<div class="over">Referência · mês normal</div>
+<h2>Líquido mensal</h2><strong id="netRef" class="hero">—</strong>
+<div id="bar" hidden><div class="bar"><span id="netBar"></span><span id="taxBar"></span><span id="ssBar"></span></div><div id="legend"></div></div>
+<div id="referenceSummary"></div>
+<details><summary>Detalhe da referência</summary><div id="refDetail"></div></details>
+</section>
+<section class="panel preflight">
+<h2>Pesquisa prevista</h2>
+<div id="estimate" aria-live="polite"></div>
+<p id="coverage"></p>
+<div id="warning" class="alert" hidden></div>
+<p id="policy" class="policy"></p>
+<label class="check"><input id="confirm" type="checkbox">Confirmo os limites, os direitos e a natureza efectiva das rubricas para esta simulação.</label>
+<div id="error" class="alert" role="alert" hidden></div>
+<button class="primary" type="submit" id="run" disabled>Pesquisar propostas</button>
+<div id="running" hidden><progress id="progress" aria-label="Pesquisa"></progress><p id="progressText" role="status"></p><button type="button" id="cancel">Cancelar e ver parciais</button></div>
+<small id="connection" role="status">A preparar os recursos locais…</small>
+</section>
+<a href="#compare" id="compareLink">Comparar hipóteses fora da pesquisa</a>
+</aside>
+</form>
+<section id="results" class="panel" hidden tabindex="-1">
+<div class="heading"><h2 id="resultTitle"></h2><a href="#setup">Editar cenário</a></div>
+<p id="resultStatus" role="status"></p>
+<p id="context"></p>
+<div id="selection" hidden>
+<div class="fields">
+<label>Conjunto<select id="group"><option value="best">Melhores e empates</option><option value="frontier">Fronteira de Pareto</option><option value="rows">Todas as admissíveis</option></select></label>
+<label>Ordenar por<select id="order"><option value="">Ordem de avaliação</option><option value="net_month">Maior líquido normal</option><option value="net_year">Maior líquido anual</option><option value="cost_month">Menor custo normal</option><option value="cost_year">Menor custo anual</option><option value="b">Maior base</option><option value="min_ordinary">Maior mínimo ordinário</option></select></label>
+</div>
+<p>Na fronteira, nenhuma outra proposta avaliada melhora um objectivo sem piorar outro. Seleccione uma composição para comparar.</p>
+<div id="list"></div>
+<nav aria-label="Páginas de resultados"><button id="prev">Anterior</button><span id="page"></span><button id="next">Seguinte</button></nav>
+<button id="peers" hidden></button>
+<div id="detail" tabindex="-1"></div>
+</div>
+</section>
+<details class="panel" id="compare"><summary>Comparação isolada · sem recomendações</summary>
+<p>Teste uma composição diferente com o calendário e o estatuto acima. Esta hipótese não entra na pesquisa, na fronteira ou nas propostas. Pode incluir prestações acima dos limites ou uma redução contrafactual do base.</p>
+<button id="copy">Copiar a referência e as percentagens</button>
+<div class="fields" id="altFields"></div>
+<div class="fields"><label>Férias (%)<input id="altF"></label><label>Natal (%)<input id="altN"></label></div>
+<label>Perfil de simulação<select id="profile"></select></label>
+<label class="check"><input type="checkbox" id="exception">Assinalar gratificações excepcionais acima do máximo regular</label>
+<label>Data do facto para comparação IRT 2026 (facultativa)<input id="fact" type="date"></label>
+<p>Comparação mensal histórica apenas para o mês normal equivalente, com data conhecida. Sem retroactivos ou rectificações.</p>
+<button class="primary" id="compareRun">Simular hipótese isolada</button>
+<div role="alert" class="alert" id="altError" hidden></div><div id="altOutput" tabindex="-1"></div>
+</details>
+<footer>Estimativa condicional da remuneração de um empregador. Não apura a liquidação definitiva nem autoriza o processamento salarial. Confirme o enquadramento laboral, fiscal e contributivo. Os dados ficam apenas na memória desta página.</footer>
+</main></body></html>
