@@ -124,7 +124,7 @@ const optimiser2027 = (() => {
 
   function plan(request, preview = false) {
     const q = record(request, ['mode', 'scenario', 'domain', 'reference', 'confirmed', 'minimum_pay',
-      'preserve', 'fixed_gross', 'targets', 'cost', 'budget_year', 'fifth', 'refine', 'limits']);
+      'preserve', 'contract_schedule_confirmed', 'fixed_gross', 'targets', 'cost', 'budget_year', 'fifth', 'refine', 'limits']);
     const { mode, scenario: s, domain, reference, confirmed, preserve = 'floor',
       targets = {}, limits = {}, refine, fifth, fixed_gross, budget_year, cost = 'cost_month' } = q;
     check(['M1', 'M2', 'M3'].includes(mode) && (preview || confirmed === true), 'Modo ou pressupostos por confirmar.');
@@ -138,6 +138,7 @@ const optimiser2027 = (() => {
     record(domain, axes);
     const grid = Object.fromEntries(axes.map(k => [k, axis(domain[k])]));
     const { b, a, t } = grid;
+    check(b.min > 0, 'O vencimento base mínimo deve ser estritamente positivo.');
     check(a.max <= rules.mealMonth && t.max <= rules.transportMonth, 'Excesso de A/T reservado a comparação.');
     check(!(a.max && s.meal_calendar?.length === 0) && !(t.max && s.transport_calendar?.length === 0),
       'Rubrica sem calendário.');
@@ -146,6 +147,7 @@ const optimiser2027 = (() => {
     const ref = mathCore.fields(reference, ['b', 'a', 't', 'o'], []);
     if (!Object.hasOwn(reference, 'o')) ref.o = o;
     if (s.contract === 'existing') {
+      check(q.contract_schedule_confirmed === true, 'Confirme o calendário e as gratificações vigentes do contrato.');
       const rights = s.rights;
       check([...axes, 'o'].every(k => ref[k] === rights[k]), 'A referência deve reproduzir as rubricas originais.');
       check(b.min >= rights.b && (preserve !== 'exact' || (b.min === rights.b && b.max === rights.b)),

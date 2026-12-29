@@ -127,7 +127,7 @@ test('Direitos, base exacta, piso mensal sem gratificações e garantias simult�
   const reference = { b: 20000000, a: 20, t: 10, o: 100 };
   const rights = { ...reference, min_gross_year: 260001560, min_f: 10000000, min_n: 10000000 };
   const scenario = { contract: 'existing', rights, o: 100 };
-  const q = { scenario, reference, domain: point(20000000, 20, 10), preserve: 'exact' };
+  const q = { scenario, reference, contract_schedule_confirmed: true, domain: point(20000000, 20, 10), preserve: 'exact' };
   assert.equal(run(q).rows.length, 1);
   assert.throws(() => run({ ...q, domain: point(20000001, 20, 10) }));
   assert.throws(() => run({ ...q, preserve: 'floor', domain: point(19999999, 20, 10) }));
@@ -191,4 +191,35 @@ test('Estimativa prévia idêntica à grelha efectiva, sem autorizar a execuçã
   const preview = opt.estimate(basic);
   assert.equal(preview.estimate, String(opt.run(basic).metadata.visits));
   assert.equal(preview.complete, true);
+});
+
+test('Contrato existente exige confirmação autónoma do calendário e gratificações vigentes', () => {
+  for (const [a, minGross, originalGross, alteredGross, proposedGross] of [
+    [4300000, 311600000, 311600000, 307300000, 312500000],
+    [4000000, 308000000, 308000000, 304000000, 309200000]
+  ]) {
+    const reference = { b: 20000000, a, t: 0, o: 0 };
+    const meal_calendar = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const proposal = { ...reference, b: 20400000 };
+    const original = annual.calculate(reference);
+    const recalculated = annual.calculate(reference, { meal_calendar });
+    const simulated = annual.calculate(proposal, { meal_calendar });
+    assert.deepEqual([original.g, recalculated.g, simulated.g], [originalGross, alteredGross, proposedGross]);
+    if (a === 4300000)
+      assert.deepEqual([original.month_rows[11].net, simulated.month_rows[11].net], [22887600, 19021900]);
+    const q = { ...basic, mode: 'M1', fixed_gross: proposal.b + a, reference, domain: point(proposal.b, a),
+      scenario: { contract: 'existing', meal_calendar, rights: { ...reference,
+        min_gross_year: minGross, min_f: 10000000, min_n: 10000000, restructure_confirmed: false } } };
+    for (const request of [q, { ...q, contract_schedule_confirmed: false }]) {
+      assert.throws(() => opt.estimate(request), /calendário/);
+      assert.throws(() => opt.run(request), /calendário/);
+    }
+  }
+});
+
+test('Base zero rejeitado mesmo com remuneração total suficiente e base inferior ao piso geral permitida', () => {
+  const scenario = { contract: 'new', o: 10000000 };
+  assert.throws(() => run({ scenario, domain: point(0) }), /estritamente positivo/);
+  const result = run({ scenario: { ...scenario, o: 1 }, domain: point(9999999) });
+  assert.equal(result.best[0].b, 9999999);
 });

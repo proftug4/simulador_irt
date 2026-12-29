@@ -75,7 +75,7 @@ const reference = { b: 20500000, a: 3200000, t: 3300000, o: 3000000 };
 const rights = { ...reference, min_f: 10250000, min_n: 10250000, min_gross_year: 380500000,
   restructure_confirmed: true };
 const revised = opt.run({ mode: 'M1', confirmed: true, fixed_gross: 30000000, preserve: 'exact', reference,
-  scenario: { contract: 'existing', rights, o: 900000 },
+  contract_schedule_confirmed: true, scenario: { contract: 'existing', rights, o: 900000 },
   domain: { b: axis(reference.b), a: axis(4300000), t: axis(4300000) } });
 check(revised.report(revised.best[0]), existing[1], 'reestruturação');
 check({ ...revised.referenceReport, pareto: !revised.referenceReport.dominated },

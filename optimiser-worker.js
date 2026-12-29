@@ -32,8 +32,8 @@ self.onmessage = ({ data }) => {
       saved = null;
       active = { id, start: performance.now(), iterator: optimiser2027.search(data.request), cancel: false };
       advance();
-    } else if (type === 'cancel' && active?.id === id) {
-      active.cancel = true;
+    } else if (type === 'cancel') {
+      if (active?.id === id) active.cancel = true;
     } else if (type === 'page' && saved?.id === id) {
       const { group = 'frontier', offset = 0, size = 50 } = data;
       if (!['rows', 'best', 'frontier'].includes(group) || !Number.isSafeInteger(offset) || offset < 0 ||
@@ -52,9 +52,11 @@ self.onmessage = ({ data }) => {
       }
       postMessage({ id, type, group, offset, token, total: list.length,
         rows: list.slice(offset, offset + size).map(saved.result.report) });
-    } else if (type === 'clear' && saved?.id === id) {
-      saved = null;
-      postMessage({ id, type: 'cleared' });
+    } else if (type === 'clear') {
+      if (saved?.id === id) {
+        saved = null;
+        postMessage({ id, type: 'cleared' });
+      }
     } else throw new Error('Pedido incompatível com o estado do Worker.');
   } catch (error) {
     postMessage({ id, type: 'error', message: error.message });
