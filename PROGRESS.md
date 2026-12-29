@@ -63,3 +63,51 @@ Partida em `64e129f`, exclusivamente no ramo `feature/optimizador-remuneratorio-
 3. Igualdade exacta com a referência v0.3 nos 23 casos mensais anteriores, 21 novos, 15 fronteiras IRPS, seis casos IRT e dez limites IRT. Testar ambos os lados de cada escalão, exclusões, perfis, entradas inválidas e conservação de caixa e custo.
 4. Manter os 15 grupos antigos, propostas, serviços, seis contratos WebMCP, interface e execução HTTP nas duas raízes a 1280/390/320/280 px, incluindo ausência de WebMCP. Ensaiar a montagem Azure localmente.
 5. Sem cálculo anual, pesquisa, publicação ou integração. Rever alterações e validar CI do ramo. A integração GitHub recusou listar webhooks (403) na preparação.
+
+### Fase 1 — decisões e ensaios locais em `1fdda6f`
+
+- Carregar `math_core.js` e depois `payroll.js` (IRT) ou `irps.js` (IRPS). Cada motor funciona sem o outro. A aplicação existente carrega ambos e depois `comparison.js`, que recompõe a API histórica em Kz e compara apenas composições representáveis. O HTML só ganhou duas inclusões de scripts. A única alteração Azure acrescenta os dois ficheiros à cópia estática.
+- `payroll2026.monthly(input)` e `irps2027.monthly(input)` usam cêntimos inteiros e devolvem fracções de cêntimo como numerador/denominador. `mathCore.cents` converte cadeias decimais ou inteiros em Kz. Campos comuns b obrigatório, a/t/o/f/n/d facultativos, status, profile, fact_date ISO. Sem data usa-se a abertura do exercício sintético do perfil, como no oráculo. Não inferir o regime de transição. O IRT admite family qualificado. O IRPS recebe prior_a/prior_t, p e excluded_p_fiscal/excluded_p_contrib, allow_exceptional explícito para excesso.
+- `profiles` fornece limites e políticas congelados por versão. Escalões em Kz e taxas em pontos base. Limites A/T de 2026 em Kz na API antiga, de 2027 em cêntimos. As políticas de gratificação percentual ficam disponíveis para o futuro consumidor anual. R1 provisório, alternativas apenas para comparação, observação Primavera de 2026 sem valor confirmativo para 2027. As mensagens e sinalizadores pertencem ao novo contrato. A API anterior conserva as convenções e assinaturas existentes, incluindo simulação directa de excesso, isenções e propostas.
+- Não se detectou divergência de comportamento histórico. A consulta de webhooks continua indisponível. Sem alteração dos gatilhos, de etiquetas ou dos contratos WebMCP.
+
+### Registo de verificação
+
+Node 24.22.3, Python 3.12.14, Playwright 1.62.1 e Chromium 156.0.8078.79 em Linux. Tempos de parede locais.
+
+| Ensaio | Resultado | Segundos |
+|---|---|---:|
+| Sintaxe de todos os JS e CJS | Aprovada | — |
+| Node | 19/19, incluindo os 15 grupos anteriores, 28 800 + 12 960 combinações | 13,382 |
+| JSON externo v0.3 | 16 045 campos iguais, mais dez parcelas fixas | 0,246 |
+| Comparação local adicional com Python | 2 800 linhas, 70 000 campos iguais | 0,935 |
+| Comparação local adicional com 64e129f | 1 440 chamadas, resultados e erros iguais | 0,550 |
+| HTTP local, pacote Azure na raiz | Aprovado | 13,496 |
+| HTTP local, /simulador_irt/ | Aprovado | 14,533 |
+
+O ensaio externo compara 23 mensais v0.2, 21 novos, 15 fronteiras IRPS, seis IRT e dez limites IRT com o cêntimo seguinte. Verificou ainda as 456 linhas mensais fornecidas isoladamente. As suites anteriores verificam ambos os lados dos escalões. Os testes novos incluem isolamento, imutabilidade, sete perfis, datas, entradas negativas e subcêntimos, saldo de cada exclusão, gratificação excepcional, imputação diferencial, líquidos negativos e identidades. Ensaio adicional com semente 271226, 200 casos por perfil e estatuto. A comparação histórica chamou cálculo, inverso e serviços 240 vezes por função e regime.
+
+Nos dois caminhos HTTP os cinco ficheiros servidos coincidiram com os locais. A suite exerceu os seis contratos e a interface a 1280/390 px com WebMCP nativo, 320/280 px com alternativas e 390 px sem WebMCP. Sem ensaio em dispositivo físico. A CI normal executa os testes Node, sem os materiais externos nem o navegador.
+
+Reprodução a partir da raiz do ramo, com REF a apontar para o directório privado da referência e IRT_CHROMIUM para o executável local. Servir o pacote em terminal separado a partir de uma pasta temporária exterior ao repositório.
+
+```sh
+node --test tests/*.test.cjs
+node tests/reference-v03.cjs "$REF/results_v03.json"
+site=$(mktemp -d)
+mkdir "$site/simulador_irt"
+cp index.html math_core.js payroll.js irps.js comparison.js "$site/"
+cp "$site"/*.js "$site/index.html" "$site/simulador_irt/"
+python3 -m http.server 31889 --bind 127.0.0.1 --directory "$site"
+```
+
+```sh
+IRT_TEST_URL=http://127.0.0.1:31889/ node tests/browser.cjs
+IRT_TEST_URL=http://127.0.0.1:31889/simulador_irt/ node tests/browser.cjs
+```
+
+### Pendências para aceitação posterior
+
+- Fase 2. Conferir calendários, gratificações, acumulados, totais e mínimos dos 22 casos v0.2 com `month_rows` (todos os nomes com annual) e dos 16 novos a seguir. Quatro calendar_11_11/11_12/12_11/12_12, independent_absence_month, same_month_bonus, both_100, retired_annual, T9_on/out, tie_month_lowB/highB, lowgross_base_high/low, mixed_same_sum_a43/t43. Verificar também os cinco erros de calendário e percentagens. reset_annual é apenas uma linha mensal sem saldo anterior.
+- Fase 3. Reconciliar legacy_pareto (87 + 3), search.existing_example, small_complete e refinement_pilot, dominância T9 e tie_month em quatro/cinco dimensões, os dois erros de direitos existentes e os limites de execução.
+- Aguardar aceitação da fase 1 antes de iniciar qualquer destes trabalhos. Mantêm-se pendentes as interpretações fiscais da v0.3.
