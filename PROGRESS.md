@@ -125,3 +125,43 @@ IRT_TEST_URL=http://127.0.0.1:31889/simulador_irt/ node tests/browser.cjs
 2. Fixar por cenário O, os dois calendários, percentagens em pontos base, meses de pagamento, estatuto, perfil e pressupostos de direitos. Rejeitar meses e percentagens inválidos, dados irregulares e violações de direitos declarados. Distinguir hipóteses excepcionais e perfis alternativos de R1 condicional.
 3. Reconciliar os 22 + 16 cenários externos, incluindo todas as 456 linhas mensais, líquidos ordinários, totais e mínimos. Verificar identidades, arredondamentos, coincidência de F/N, independência e reinício dos acumulados, limites e casos inválidos com testes permanentes independentes do pacote privado.
 4. Repetir a regressão completa Node, referência externa e ensaios HTTP locais. Confirmar o ramo na CI e a main intacta. Sem pesquisa, nova interface, integração ou publicação.
+
+### Fase 2 — contrato público anual
+
+Carregar scripts clássicos por ordem, `math_core.js`, `irps.js` e `annual.js`. No simulador existente basta carregar o último depois dos anteriores. A inclusão é facultativa. A interface actual e a montagem Azure continuam inalteradas. O módulo não acede ao DOM, à rede, a ficheiros ou a armazenamento persistente.
+
+```js
+const options = {
+  contract: 'new', o: 0, status: 'normal', profile: 'R1',
+  meal_calendar: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12],
+  pf_bp: 6500, pn_bp: 9000, f_month: 7, n_month: 11
+};
+const evaluate = annual2027.prepare(options);
+const result = evaluate({ b: 10000000, a: 1000000, t: 2000000 });
+// Para uma só chamada, annual2027.calculate({ b, a, t }, options).
+```
+
+- `prepare` copia os pressupostos e fixa-os durante toda a utilização da função devolvida. Só b, a e t são aceites por essa função. B é obrigatório. A, T e O predefinidos a zero. Montantes em cêntimos inteiros, percentagens em pontos base inteiros. A partir do perfil obtêm-se mínimo, valor predefinido, limiar e arredondamento de F/N. Em R1 a omissão de percentagens dá 50% cada. Férias em Julho e Natal em Novembro por omissão. Pagamentos únicos, inclusive coincidentes. Acima de 100% exige `exceptional: true`.
+- `meal_calendar` e `transport_calendar` indicam os meses pagos, de 1 a 12. Por omissão ambos cobrem o ano inteiro. Aceitam 11 meses distintos ou lista vazia apenas para rubrica de valor zero. O mês de interrupção é o ausente. O primeiro dia de cada mês é uma data sintética dentro do exercício. Cada chamada começa sem saldos, acumula apenas as exclusões anteriores de cada rubrica e entrega ao motor mensal o montante agregado do mês.
+- `contract` aceita new, existing ou unspecified (omissão, só comparação). Para existing, `rights` exige b, a, t, o originais e pisos positivos min_f, min_n e min_gross_year em cêntimos. Só a indicação expressa `restructure_confirmed: true` permite diminuir A, T ou O. A base e os pisos continuam protegidos. Estes dados são pressupostos do cenário. A confirmação de direitos, de calendários contratuais e da substância das rubricas pertence ao utilizador. Não há registo nem gestão de contratos.
+- `normal` descreve o mês sem F/N, com A/T e sem saldo anterior. `net_month` e `cost_month` vêm desse mês. `month_rows` contém as 12 linhas efectivas. `ordinary_month_net` conserva os calendários e recalcula os meses com gratificações retirando F/N. `min_ordinary` é o mínimo dessa série, `min_effective` o das 12 linhas pagas e `min_excluding_bonus` o dos meses sem pagamento agendado de F/N. `mean_net` é o líquido anual dividido por 12 em fracção exacta de cêntimo.
+- Os totais g, bi, ss, emp, irps, net, cost, ea e et somam linhas mensais. `net_year` e `cost_year` repetem net e cost. O custo é salarial directo. A retenção acumulada não constitui liquidação definitiva. `notices` indica a condição de R1 ou a alternativa, o excesso excepcional e limites aplicáveis. `hypothetical` segue o oráculo para perfis alternativos ou excepções. `comparison_only` assinala ainda enquadramento por verificar ou A/T acima dos limites mensais, por prudência quanto à acumulação. O valor false não certifica admissibilidade.
+- Âmbito restrito ao ano completo regular, base constante, um empregador, sem descontos irregulares, prestações especiais, fraccionamento, saldos importados ou retroactivos. Os campos alheios ao contrato dão erro. Não há optimização nem selecção de pressupostos.
+
+### Fase 2 — evidência de validação
+
+Comandos na raiz do ramo. REF aponta para a pasta privada original. Para os testes HTTP usar os servidores locais descritos na fase 1 e IRT_CHROMIUM com o caminho do Chromium.
+
+```sh
+node --test tests/*.test.cjs
+node tests/reference-v03.cjs "$REF/results_v03.json"
+node tests/annual-reference-v03.cjs "$REF/results_v03.json"
+IRT_TEST_URL=http://127.0.0.1:31889/ node tests/browser.cjs
+IRT_TEST_URL=http://127.0.0.1:31889/simulador_irt/ node tests/browser.cjs
+IRT_TEST_URL=http://127.0.0.1:31889/simulador_irt/ node tests/annual-browser.cjs
+```
+
+- Node 30/30 em 13,882 s. Os oito grupos anuais autónomos incluem cálculo manual, quatro combinações de calendários, meses coincidentes, cêntimos, extremos, todos os perfis, reinício, limites, alteração sintética de políticas, erros e pisos de direitos.
+- Mensal externo aprovado em 0,216 s, 16 045 campos e dez parcelas fixas. Anual externo em 0,239 s, 22 + 16 cenários, 456 linhas, 14 136 campos mensais e 1 216 campos de resumo, incluindo séries ordinárias completas. Sem divergências. Mais 200 cenários locais contra o Python original em 1,406 s, semente 202702, 20 por perfil e estatuto, incluindo excessos excepcionais.
+- HTTP local aprovado nas duas raízes em 18,086 e 15,280 s, quatro larguras, seis contratos WebMCP e ausência de WebMCP. Carregamento anual facultativo em Chromium isolado e junto da aplicação em 9,013 s. O ensaio injecta o ficheiro local só na página de teste. Não se acrescentou o módulo ao pacote publicado.
+- Retoma após aceitação. Usar `annual2027.prepare` uma vez por cenário fixo. A fase 3 deverá tratar admissibilidade, grelhas, pesquisa e Pareto. O cálculo actual devolve o detalhe integral de um cenário e não foi aferido para pesquisa em massa. Não reter todas as linhas de todos os candidatos.
