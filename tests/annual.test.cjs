@@ -155,3 +155,12 @@ test('Direitos declarados, base protegida e pisos anuais antes e depois de reest
     assert.throws(() => annual.calculate(input, { ...options, rights: { ...rights, [key]: rights[key] + 1 } }));
   }
 });
+
+test('O máximo regular é independente do limiar fiscal autónomo', () => {
+  const below = load(modules, s => s.replace('bonusThreshold: 10000', 'bonusThreshold: 7500'));
+  const row = below.calculate({ b: 20000000 }, { pf_bp: 9000 });
+  assert.equal(row.exceptional, false);
+  assert.equal(row.month_rows[6].autonomous, 0);
+  const above = load(modules, s => s.replace('bonusThreshold: 10000', 'bonusThreshold: 12500'));
+  assert.throws(() => above.calculate({ b: 20000000 }, { pf_bp: 10001 }));
+});

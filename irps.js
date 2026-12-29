@@ -23,7 +23,9 @@ const irps2027 = (() => {
     contributory: ['base', 'meal', 'transport', 'other', 'christmas', 'socialBalance'],
     workerRates: { normal: 300, retired: 800 }, employerRate: 800, autonomousRate: 1000,
     serviceRate: 650, serviceRound: [1, 'half_up'],
-    bonusThreshold: 10000, legalBonusMin: 5000, defaultBonus: 5000,
+    // Limiar fiscal autónomo e âmbito da simulação regular evoluem separadamente.
+    bonusThreshold: 10000, regularBonusMax: 10000, legalBonusMin: 5000, defaultBonus: 5000,
+    generalMinimumPay: 10000000,
     workerRound: [1, 'half_up'], employerRound: [1, 'half_up'], bonusRound: [1, 'half_up'],
     totalRound: [100, 'ceil'], ordinaryRound: [100, 'ceil'], autonomousRound: [100, 'ceil'],
     operation: 'combined', christmasAllocation: 'ordinary', excessPolicy: 'all_ordinary',

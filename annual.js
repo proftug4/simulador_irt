@@ -35,6 +35,9 @@ const annual2027 = (() => {
     return { ...floors, min_gross_year, restructure_confirmed };
   }
 
+  // Distinguir uma composição inadmissível de erros de parâmetros ou de cálculo.
+  class RightsError extends RangeError {}
+
   function prepare(options = {}) {
     const allowed = ['o', 'status', 'profile', 'meal_calendar', 'transport_calendar',
       'pf_bp', 'pn_bp', 'f_month', 'n_month', 'exceptional', 'contract', 'rights'];
@@ -66,10 +69,13 @@ const annual2027 = (() => {
     const { pf_bp = r.defaultBonus, pn_bp = r.defaultBonus } = config;
     if (typeof exceptional !== 'boolean' || ![pf_bp, pn_bp].every(Number.isSafeInteger) ||
         Math.min(pf_bp, pn_bp) < r.legalBonusMin ||
-        (!exceptional && Math.max(pf_bp, pn_bp) > r.bonusThreshold))
+        (!exceptional && Math.max(pf_bp, pn_bp) > r.regularBonusMax))
       throw new RangeError('Percentagens inválidas ou simulação excepcional por assinalar.');
     const dates = months.map(m => r.start.slice(0, 4) + '-' + String(m).padStart(2, '0') + '-01');
-    const common = { o, status, profile, allow_exceptional: exceptional };
+    // O mensal exige a marca quando se ultrapassa o limiar fiscal. A validação
+    // anterior já protege, independentemente, o máximo do cenário regular.
+    const aboveThreshold = Math.max(pf_bp, pn_bp) > r.bonusThreshold;
+    const common = { o, status, profile, allow_exceptional: exceptional || aboveThreshold };
     const hypothetical = exceptional || profile !== 'R1';
 
     // Só B, A e T variam. Cada chamada começa em Janeiro sem saldos anteriores.
@@ -81,7 +87,7 @@ const annual2027 = (() => {
       const f = bonus(pf_bp), n = bonus(pn_bp);
       if (floors && (b < floors.b || f < floors.min_f || n < floors.min_n ||
           (!floors.restructure_confirmed && (a < floors.a || t < floors.t || o < floors.o))))
-        throw new RangeError('Redução de base, gratificações ou rubricas protegidas.');
+        throw new RightsError('Redução de base, gratificações ou rubricas protegidas.');
       const normal = irps2027.monthly({ ...common, b, a, t });
       const sum = Object.fromEntries(totals.map(k => [k, 0]));
       const rows = [], ordinary = [], withoutBonus = [];
@@ -95,7 +101,7 @@ const annual2027 = (() => {
         if (!paid) withoutBonus.push(row.net);
         for (const key of totals) sum[key] += row[key];
       }
-      if (floors && sum.g < floors.min_gross_year) throw new RangeError('Bruto anual garantido em falta.');
+      if (floors && sum.g < floors.min_gross_year) throw new RightsError('Bruto anual garantido em falta.');
       const aboveCap = a > r.mealMonth || t > r.transportMonth;
       const notices = [r.notice];
       if (exceptional) notices.push('Simulação excepcional, excluída da optimização.');
@@ -114,5 +120,5 @@ const annual2027 = (() => {
     };
   }
 
-  return Object.freeze({ prepare, calculate: (composition, options) => prepare(options)(composition) });
+  return Object.freeze({ RightsError, prepare, calculate: (composition, options) => prepare(options)(composition) });
 })();
