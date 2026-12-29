@@ -3,7 +3,8 @@ const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
 
-const url = 'http://localhost:3000/';
+const deployedUrl = process.env.IRT_TEST_URL;
+const url = deployedUrl || 'http://localhost:3000/';
 const root = join(__dirname, '..');
 const names = [
   'calculate_angola_payroll_2026',
@@ -45,13 +46,16 @@ async function load(browser, width, surface) {
       window.toolsUnderTest = {};
     }, surface);
   }
-  await page.route(url + '**', async route => {
-    const pathname = new URL(route.request().url()).pathname;
-    if (pathname === '/') await route.fulfill({ path: join(root, 'index.html'), contentType: 'text/html; charset=utf-8' });
-    else if (pathname === '/payroll.js') await route.fulfill({ path: join(root, 'payroll.js'), contentType: 'text/javascript; charset=utf-8' });
-    else await route.abort();
-  });
-  await page.goto(url);
+  if (!deployedUrl) {
+    await page.route(url + '**', async route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/') await route.fulfill({ path: join(root, 'index.html'), contentType: 'text/html; charset=utf-8' });
+      else if (pathname === '/payroll.js') await route.fulfill({ path: join(root, 'payroll.js'), contentType: 'text/javascript; charset=utf-8' });
+      else await route.abort();
+    });
+  }
+  const response = await page.goto(url);
+  assert.ok(response?.ok(), 'HTTP ' + response?.status() + ' ' + url);
   if (surface === 'none') return { page, errors };
   await page.waitForFunction(async () => {
     const tools = window.toolsUnderTest ? Object.values(window.toolsUnderTest) : await document.modelContext?.getTools?.();

@@ -129,6 +129,9 @@ test('Serviços nos dois sentidos, cêntimos e minimização por enumeração', 
     assert.equal(result.net, target);
   }
   assert.equal(engine.calculateService('net', 93.51).gross, 100.51);
+  assert.equal(engine.calculateService('gross', 100.51).irt, 7);
+  assert.equal(engine.calculateService('gross', 100.51).net, 93.51);
+  assert.equal(engine.calculateService('gross', 100.50).net, 93.50);
   const highTarget = reference.find(row => row.gross === 500000.01).net;
   const firstHigh = reference.find(row => row.net === highTarget);
   assert.equal(engine.calculateService('net', highTarget).gross, firstHigh.gross);
