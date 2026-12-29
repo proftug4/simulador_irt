@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Simulador individual de salário, proposta salarial e retenção de IRT em prestações de serviços em Angola.">
   <meta name="theme-color" content="#102a43">
-  <title>Simulador IRT e INSS — Angola 2026</title>
+  <title>Simulador Fiscal e Salarial — Angola</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23102a43'/%3E%3Cpath d='M15 18h34v8H15zm0 20h34v8H15z' fill='%23f2c94c'/%3E%3Cpath d='M24 12h8v40h-8z' fill='white'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -105,7 +105,8 @@
     }
     .mode-tab[aria-selected="true"] { background: var(--navy); color: white; box-shadow: 0 5px 14px rgba(16,42,67,.18); }
     .mode-tab:focus-visible { outline: 3px solid rgba(242,201,76,.7); outline-offset: 2px; }
-    .mode-panel[hidden] { display: none; }
+    [hidden] { display: none !important; }
+    .section-tab, .irt-tab { white-space: normal; }
     .result-note { margin: 13px 0 0; color: var(--muted); font-size: .8rem; }
     @media (max-width: 820px) {
       body { background: linear-gradient(180deg, var(--navy) 0 190px, #eaf0f5 190px 100%); }
@@ -135,18 +136,24 @@
       <div class="brand">
         <div class="mark" aria-hidden="true">Kz</div>
         <div>
-          <h1>Simulador IRT e INSS</h1>
+          <h1>Simulador Fiscal e Salarial — Angola</h1>
           <p class="eyebrow">Remunerações e prestação de serviços · Angola</p>
         </div>
       </div>
-      <div class="year-chip">Regras de 2026</div>
+
     </header>
 
-    <nav class="mode-tabs" role="tablist" aria-label="Tipo de simulação">
-      <button class="mode-tab" id="tab-salary" role="tab" aria-selected="true" aria-controls="mode-salary" data-mode="salary" type="button">Salário → líquido</button>
-      <button class="mode-tab" id="tab-inverse" role="tab" aria-selected="false" aria-controls="mode-inverse" data-mode="inverse" type="button">Líquido → proposta</button>
-      <button class="mode-tab" id="tab-service" role="tab" aria-selected="false" aria-controls="mode-service" data-mode="service" type="button">Prestação de serviços</button>
+    <nav class="mode-tabs" role="tablist" aria-label="Regime fiscal">
+      <button class="mode-tab section-tab" id="tab-service" role="tab" aria-selected="false" aria-controls="mode-service" tabindex="-1" data-mode="service" type="button">Prestação de serviços</button>
+      <button class="mode-tab section-tab" id="tab-irt" role="tab" aria-selected="true" aria-controls="panel-irt" data-mode="salary" type="button">IRT — regime de 2026</button>
+      <button class="mode-tab section-tab" id="tab-irps" role="tab" aria-selected="false" aria-controls="mode-irps" tabindex="-1" data-mode="irps" type="button">IRPS — regime de 2027</button>
     </nav>
+
+    <section id="panel-irt" role="tabpanel" aria-labelledby="tab-irt">
+      <div class="mode-tabs" role="tablist" aria-label="Modalidade IRT">
+        <button class="mode-tab irt-tab" id="tab-salary" role="tab" aria-selected="true" aria-controls="mode-salary" data-mode="salary" type="button">Bruto → líquido</button>
+        <button class="mode-tab irt-tab" id="tab-inverse" role="tab" aria-selected="false" aria-controls="mode-inverse" tabindex="-1" data-mode="inverse" type="button">Líquido → bruto</button>
+      </div>
 
     <main id="mode-salary" class="mode-panel" role="tabpanel" aria-labelledby="tab-salary">
       <section class="card" aria-labelledby="dados-title">
@@ -302,6 +309,8 @@
       </section>
     </main>
 
+    </section>
+
     <main id="mode-service" class="mode-panel" role="tabpanel" aria-labelledby="tab-service" hidden>
       <section class="card" aria-labelledby="service-data-title">
         <div class="card-head"><h2 id="service-data-title">Prestação de serviços</h2></div>
@@ -309,6 +318,22 @@
           <div class="error-box" id="service-error" role="alert"></div>
           <form id="service-form" novalidate>
             <div class="fields">
+              <div class="field">
+                <label for="service-regime">Regime fiscal <span class="hint">Selecciona o ano do facto tributário.</span></label>
+                <select id="service-regime">
+                  <option value="2026">IRT 2026 — Grupos B e C</option>
+                  <option value="2027">IRPS 2027 — Categoria B</option>
+                </select>
+              </div>
+              <div class="field" id="service-profile-field" hidden>
+                <label for="service-profile">Enquadramento do prestador</label>
+                <select id="service-profile">
+                  <option value="undetermined">A confirmar</option>
+                  <option value="accounting">Com contabilidade</option>
+                  <option value="no-accounting">Sem contabilidade</option>
+                  <option value="nonresident">Não residente, sem imputação a estabelecimento estável</option>
+                </select>
+              </div>
               <div class="field">
                 <label for="service-direction">Calcular a partir de</label>
                 <select id="service-direction">
@@ -322,7 +347,7 @@
               </div>
             </div>
           </form>
-          <p class="note">Aplica retenção de IRT de 6,5% às prestações dos Grupos B e C sujeitas a essa taxa. Estima a retenção do pagamento individual. A entrega à AGT é tratada no documento de liquidação. Não inclui IVA, Segurança Social, outros impostos ou despesas do prestador.</p>
+          <p class="note" id="service-note"></p>
         </div>
       </section>
 
@@ -332,11 +357,11 @@
           <div class="net-panel">
             <span class="net-label">Valor líquido a receber</span>
             <strong class="net-value" id="service-net">0 Kz</strong>
-            <span class="net-caption">Após retenção de IRT a 6,5%</span>
+            <span class="net-caption" id="service-nature"></span>
           </div>
           <div class="metrics">
             <div class="metric"><span>Valor bruto</span><strong id="service-gross">0 Kz</strong></div>
-            <div class="metric"><span>IRT retido (6,5%)</span><strong id="service-irt">0 Kz</strong></div>
+            <div class="metric"><span id="service-tax-label">IRT retido (6,5%)</span><strong id="service-irt">0 Kz</strong></div>
             <div class="metric"><span>Taxa de retenção</span><strong>6,5%</strong></div>
             <div class="metric highlight"><span>Valor líquido</span><strong id="service-net-2">0 Kz</strong></div>
           </div>
@@ -345,10 +370,153 @@
       </section>
     </main>
 
-    <footer>Simulação informativa baseada na tabela do IRT de 2026, no regime contributivo e na retenção aplicável aos serviços. Confirma o enquadramento com a contabilidade ou a entidade competente.</footer>
+    <main id="mode-irps" class="mode-panel" role="tabpanel" aria-labelledby="tab-irps" hidden>
+      <section class="card" aria-labelledby="irps-form-title">
+        <div class="card-head"><h2 id="irps-form-title">Remuneração mensal · Categoria A</h2></div>
+        <div class="form-body">
+          <div id="irps-error" class="error-box" role="alert"></div>
+          <form id="irps-form" novalidate>
+            <div class="fields">
+              <div class="field full">
+                <label for="irps-direction">Calcular a partir de</label>
+                <select id="irps-direction">
+                  <option value="gross">Valor bruto oferecido</option>
+                  <option value="net">Valor líquido pretendido</option>
+                </select>
+              </div>
+              <div class="field" id="irps-field-base">
+                <label for="irps-base">Vencimento base</label>
+                <div class="money"><input id="irps-base" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="500000"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-targetNet" hidden>
+                <label for="irps-targetNet">Líquido pretendido</label>
+                <div class="money"><input id="irps-targetNet" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="500000"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-meal">
+                <label for="irps-meal">Alimentação <span class="hint">Parcela não sujeita até 43 000 Kz/mês.</span></label>
+                <div class="money"><input id="irps-meal" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="30000"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-transport">
+                <label for="irps-transport">Transporte <span class="hint">Parcela não sujeita até 43 000 Kz/mês.</span></label>
+                <div class="money"><input id="irps-transport" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="30000"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-other">
+                <label for="irps-other">Suplementos sujeitos <span class="hint">Inclui prémios, comissões e horas extra.</span></label>
+                <div class="money"><input id="irps-other" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-vacation">
+                <label for="irps-vacation">Subsídio de férias</label>
+                <div class="money"><input id="irps-vacation" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-christmas">
+                <label for="irps-christmas">Subsídio de Natal</label>
+                <div class="money"><input id="irps-christmas" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-family">
+                <label for="irps-family">Abono de família da protecção social <span class="hint">Indica valores pagos ao abrigo do regime de prestações familiares.</span></label>
+                <div class="money"><input id="irps-family" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-familyLimit">
+                <label for="irps-familyLimit">Limite legal do abono de família <span class="hint">Indica o montante mensal comprovado para os dependentes elegíveis.</span></label>
+                <div class="money"><input id="irps-familyLimit" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-socialBenefits">
+                <label for="irps-socialBenefits">Outras prestações sociais não sujeitas <span class="hint">Indica apenas prestações pecuniárias legalmente enquadradas na protecção social obrigatória.</span></label>
+                <div class="money"><input id="irps-socialBenefits" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field" id="irps-field-deductions">
+                <label for="irps-deductions">Outros descontos <span class="hint">Reduzem o líquido.</span></label>
+                <div class="money"><input id="irps-deductions" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" value="0"><span class="suffix">Kz</span></div>
+              </div>
+              <div class="field">
+                <label for="irps-status">Situação contributiva</label>
+                <select id="irps-status">
+                  <option value="normal">Trabalhador — 3%</option>
+                  <option value="retired">Trabalhador reformado — 8%</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="irps-exemption">Isenção pessoal confirmada</label>
+                <select id="irps-exemption">
+                  <option value="ordinary">Regime geral</option>
+                  <option value="disability">Incapacidade ≥ 50% e rendimentos anuais elegíveis</option>
+                  <option value="diplomatic">Agente de missão estrangeira abrangido pela Convenção de Viena</option>
+                  <option value="ngo">Pessoal estrangeiro de ONG abrangido por acordo</option>
+                </select>
+              </div>
+            </div>
+          </form>
+          <p class="note">Aplica-se o Anexo II da Lei n.º 12/26. Cada subsídio de férias ou Natal até 100% do salário-base é tributado autonomamente a 10%. Acima desse limite, a simulação trata o subsídio como rendimento sujeito à tabela. A isenção pessoal exige confirmação dos requisitos do artigo 19.º. A simulação aplica a tabela fiscal mensal e não verifica o salário mínimo laboral.</p>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="irps-result-title" aria-live="polite">
+        <div class="card-head"><h2 id="irps-result-title">Resultado mensal</h2></div>
+        <div class="results">
+          <div class="net-panel">
+            <span class="net-label">Remuneração líquida estimada</span>
+            <strong class="net-value" id="irps-net"></strong>
+            <span class="net-caption" id="irps-gap">Após INSS, retenção mensal e outros descontos</span>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span>Vencimento base</span><strong id="irps-result-base"></strong></div>
+            <div class="metric"><span>Remuneração bruta</span><strong id="irps-result-gross"></strong></div>
+            <div class="metric"><span>Componentes não sujeitas</span><strong id="irps-result-nonSubject"></strong></div>
+            <div class="metric"><span>Isenção pessoal aplicada</span><strong id="irps-result-exempt"></strong></div>
+            <div class="metric"><span>Parcela à taxa de 0%</span><strong id="irps-result-exemptByTable"></strong></div>
+            <div class="metric"><span>Base contributiva</span><strong id="irps-result-inssBase"></strong></div>
+            <div class="metric"><span>INSS do trabalhador</span><strong id="irps-result-workerInss"></strong></div>
+            <div class="metric"><span>Rendimento colectável na tabela</span><strong id="irps-result-taxable"></strong></div>
+            <div class="metric"><span>Base de tributação autónoma</span><strong id="irps-result-autonomousBase"></strong></div>
+            <div class="metric"><span>IRPS normal antes de arredondar</span><strong id="irps-result-irpsNormal"></strong></div>
+            <div class="metric"><span>IRPS autónomo antes de arredondar</span><strong id="irps-result-irpsAutonomous"></strong></div>
+            <div class="metric"><span>Ajuste de arredondamento</span><strong id="irps-result-rounding"></strong></div>
+            <div class="metric"><span>IRPS mensal retido</span><strong id="irps-result-irps"></strong></div>
+            <div class="metric"><span>Outros descontos</span><strong id="irps-result-deductions"></strong></div>
+            <div class="metric"><span>Contribuição patronal</span><strong id="irps-result-employerInss"></strong></div>
+            <div class="metric"><span>Custo total da entidade</span><strong id="irps-result-employerCost"></strong></div>
+          </div>
+          <div class="breakdown">
+            <details>
+              <summary>Componentes não sujeitas e cálculo antes de arredondar</summary>
+              <div class="lines">
+                <div class="line"><span>Alimentação</span><b id="irps-exempt-meal"></b></div>
+                <div class="line"><span>Transporte</span><b id="irps-exempt-transport"></b></div>
+                <div class="line"><span>Abono de família</span><b id="irps-exempt-family"></b></div>
+                <div class="line"><span>Líquido antes do arredondamento final</span><b id="irps-net-raw"></b></div>
+              </div>
+            </details>
+            <details>
+              <summary>Escalões mensais de IRPS · Anexo II</summary>
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Escalões mensais de IRPS de 2027">
+                <table>
+                  <thead><tr><th>Rendimento colectável</th><th>Parcela fixa</th><th>Taxa</th><th>Excedente sobre</th></tr></thead>
+                  <tbody id="irps-brackets"></tbody>
+                </table>
+              </div>
+            </details>
+            <details open>
+              <summary>Comparação com o IRT de 2026</summary>
+              <p class="result-note" id="irps-comparison-note"></p>
+              <div id="irps-comparison">
+                <div class="line"><span>Imposto em 2026</span><b id="irt-comparison-tax"></b></div>
+                <div class="line"><span>Diferença no imposto</span><b id="irt-delta-tax"></b></div>
+                <div class="line"><span>Líquido em 2026</span><b id="irt-comparison-net"></b></div>
+                <div class="line"><span>Diferença no líquido</span><b id="irt-delta-net"></b></div>
+                <div class="line"><span>Custo patronal em 2026</span><b id="irt-comparison-cost"></b></div>
+                <div class="line"><span>Diferença no custo patronal</span><b id="irt-delta-cost"></b></div>
+              </div>
+            </details>
+          </div>
+          <p class="result-note">Retenção de um mês. A liquidação anual, quando aplicável, segue regras próprias e pode considerar outros rendimentos e deduções.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>Simulação mensal em kwanzas. Confirma o enquadramento fiscal e contributivo para o caso concreto.</footer>
   </div>
 
   <script src="payroll.js"></script>
+  <script src="irps.js"></script>
   <script>
     (() => {
       'use strict';
@@ -380,13 +548,22 @@
         }
       }
 
+      function setSelected(tab, active) {
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      }
+
       function selectMode(mode, focusTab = false) {
-        document.querySelectorAll('.mode-tab').forEach(tab => {
-          const active = tab.dataset.mode === mode;
-          tab.setAttribute('aria-selected', String(active));
-          tab.tabIndex = active ? 0 : -1;
-          if (active && focusTab) tab.focus();
-          if (active) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const irt = mode === 'salary' || mode === 'inverse';
+        document.getElementById('panel-irt').hidden = !irt;
+        document.querySelectorAll('.section-tab').forEach(tab => {
+          const active = tab.dataset.mode === (irt ? 'salary' : mode);
+          setSelected(tab, active);
+          if (active && focusTab && !irt) tab.focus();
+        });
+        document.querySelectorAll('.irt-tab').forEach(tab => {
+          setSelected(tab, tab.dataset.mode === mode);
+          if (tab.dataset.mode === mode && focusTab) tab.focus();
         });
         document.querySelectorAll('.mode-panel').forEach(panel => { panel.hidden = panel.id !== `mode-${mode}`; });
       }
@@ -436,12 +613,21 @@
       }
 
       function renderService(result) {
+        const irps = result.regime === 'IRPS';
+        const taxName = irps ? 'IRPS' : 'IRT';
+        const tax = irps ? result.withholding : result.irt;
+        document.getElementById('service-profile-field').hidden = !irps;
         showError(document.getElementById('service-error'), '');
         setText('service-net', fmt(result.net));
         setText('service-gross', fmt(result.gross));
-        setText('service-irt', fmt(result.irt));
+        setText('service-irt', fmt(tax));
+        setText('service-tax-label', taxName + ' retido (6,5%)');
+        setText('service-nature', irps ? result.nature : 'Após retenção de IRT a 6,5%');
+        setText('service-note', irps
+          ? 'Categoria B · art. 38.º, n.os 6–8, da Lei n.º 12/26. Para serviços sujeitos a retenção, pagos por entidade com contabilidade. Estimativa por pagamento ao cêntimo. A entrega à AGT segue os arts. 56.º e 58.º.'
+          : 'Grupos B e C do IRT sujeitos a retenção. Estimativa ao cêntimo por pagamento individual.');
         setText('service-net-2', fmt(result.net));
-        setText('service-formula', `${fmt(result.gross)} × ${pct(serviceRate)}, arredondado ao cêntimo mais próximo = ${fmt(result.irt)} de IRT retido.`);
+        setText('service-formula', `${fmt(result.gross)} × ${pct(serviceRate)}, arredondado ao cêntimo mais próximo = ${fmt(tax)} de ${taxName} retido.`);
       }
 
       function serviceLabel(direction) {
@@ -452,7 +638,10 @@
         const direction = document.getElementById('service-direction').value;
         serviceLabel(direction);
         try {
-          renderService(calculateService(direction, readAmount('service-amount')));
+          const amount = readAmount('service-amount');
+          const irps = document.getElementById('service-regime').value === '2027';
+          const profile = document.getElementById('service-profile').value;
+          renderService(irps ? payroll2027.service(direction, amount, profile) : calculateService(direction, amount));
         } catch (error) {
           showError(document.getElementById('service-error'), error.message);
         }
@@ -508,21 +697,75 @@
         document.getElementById('base').focus();
       });
 
-      document.querySelectorAll('.mode-tab').forEach((tab, index, tabs) => {
-        tab.addEventListener('click', () => selectMode(tab.dataset.mode));
-        tab.addEventListener('keydown', event => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-          event.preventDefault();
-          const offset = event.key === 'ArrowRight' ? 1 : -1;
-          const adjacent = (index + offset + tabs.length) % tabs.length;
-          const next = { Home: 0, End: tabs.length - 1 }[event.key] ?? adjacent;
-          selectMode(tabs[next].dataset.mode, true);
+      document.querySelectorAll('[role="tablist"]').forEach(list => {
+        const tabs = [...list.querySelectorAll('[role="tab"]')];
+        tabs.forEach((tab, index) => {
+          tab.addEventListener('click', () => selectMode(tab.dataset.mode));
+          tab.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const offset = event.key === 'ArrowRight' ? 1 : -1;
+            const adjacent = (index + offset + tabs.length) % tabs.length;
+            const next = { Home: 0, End: tabs.length - 1 }[event.key] ?? adjacent;
+            selectMode(tabs[next].dataset.mode);
+            tabs[next].focus();
+          });
         });
       });
       document.getElementById('inverse-form').addEventListener('input', updateInverse);
       document.getElementById('inverse-form').addEventListener('change', updateInverse);
       document.getElementById('service-form').addEventListener('input', updateService);
       document.getElementById('service-form').addEventListener('change', updateService);
+
+      const irpsMetrics = ['base', 'gross', 'nonSubject', 'exempt', 'exemptByTable', 'inssBase', 'workerInss', 'taxable', 'autonomousBase', 'irpsNormal', 'irpsAutonomous', 'rounding', 'irps', 'deductions', 'employerInss', 'employerCost'];
+      function renderIrps(result, target) {
+        showError(document.getElementById('irps-error'), '');
+        setText('irps-net', fmt(result.net));
+        const gap = target === undefined ? 0 : Math.round(result.net * 100) - Math.round(target * 100);
+        setText('irps-gap', target === undefined ? 'Após INSS, retenção mensal e outros descontos'
+          : gap > 0 ? 'O menor bruto elegível ultrapassa o alvo em ' + fmt(gap / 100) : 'O líquido corresponde ao alvo.');
+        for (const key of irpsMetrics) setText('irps-result-' + key, fmt(result[key], taxBaseMoney));
+        setText('irps-net-raw', fmt(result.netBeforeFiscalRounding, taxBaseMoney));
+        setText('irps-exempt-meal', fmt(result.nonSubjectMeal));
+        setText('irps-exempt-transport', fmt(result.nonSubjectTransport));
+        setText('irps-exempt-family', fmt(result.nonSubjectFamily));
+        document.getElementById('irps-comparison').hidden = !result.comparison;
+        setText('irps-comparison-note', result.comparison
+          ? 'Diferenças calculadas como IRPS 2027 menos IRT 2026, para a mesma composição.'
+          : 'Esta composição ou isenção não é integralmente representável no modelo IRT de 2026.');
+        if (!result.comparison) return;
+        const row = result.comparison;
+        setText('irt-comparison-tax', fmt(row.tax));
+        setText('irt-comparison-net', fmt(row.net));
+        setText('irt-comparison-cost', fmt(row.employerCost));
+        setText('irt-delta-tax', fmt(row.taxDifference));
+        setText('irt-delta-net', fmt(row.netDifference));
+        setText('irt-delta-cost', fmt(row.employerCostDifference));
+      }
+
+      function showIrpsDirection(direction) {
+        document.getElementById('irps-direction').value = direction;
+        document.getElementById('irps-field-base').hidden = direction === 'net';
+        document.getElementById('irps-field-targetNet').hidden = direction === 'gross';
+      }
+
+      function updateIrps() {
+        const direction = document.getElementById('irps-direction').value;
+        showIrpsDirection(direction);
+        try {
+          const required = direction === 'net' ? 'targetNet' : 'base';
+          const input = Object.fromEntries([...payroll2027.fields, required].map(key => [key, readAmount('irps-' + key)]));
+          input.status = document.getElementById('irps-status').value;
+          input.exemption = document.getElementById('irps-exemption').value;
+          const result = direction === 'net' ? payroll2027.solveInverse(input) : payroll2027.calculate(input);
+          renderIrps(result, input.targetNet);
+        } catch (error) {
+          showError(document.getElementById('irps-error'), error.message);
+        }
+      }
+
+      document.getElementById('irps-form').addEventListener('input', updateIrps);
+      document.getElementById('irps-form').addEventListener('change', updateIrps);
 
       function registerWebMcp() {
         const context = document.modelContext ?? navigator.modelContext;
@@ -616,6 +859,7 @@
           annotations: { readOnlyHint: false, untrustedContentHint: false },
           execute(input) {
             const result = calculateService(input?.direction, input?.amount);
+            document.getElementById('service-regime').value = '2026';
             document.getElementById('service-direction').value = input.direction;
             writeAmount('service-amount', input.amount);
             selectMode('service');
@@ -624,12 +868,70 @@
             return { gross: result.gross, irtRate: serviceRate, irt: result.irt, net: result.net, currency: 'AOA' };
           }
         });
+
+        const irpsFields = {
+          ...Object.fromEntries(payroll2027.fields.map(key => [key, moneyInput])),
+          familyLimit: { ...moneyInput, description: 'Limite legal mensal comprovado para o abono de família.' },
+          status: { type: 'string', enum: ['normal', 'retired'] },
+          exemption: { type: 'string', enum: payroll2027.exemptions, description: 'Só indica isenção pessoal quando estiverem confirmados todos os requisitos do art. 19.º.' }
+        };
+        for (const [name, title, direction, key, engine] of [
+          ['calculate_angola_irps_payroll_2027', 'Calcular salário em IRPS 2027', 'gross', 'base', payroll2027.calculate],
+          ['calculate_angola_irps_salary_proposal_2027', 'Calcular proposta em IRPS 2027', 'net', 'targetNet', payroll2027.solveInverse]
+        ]) {
+          register({
+            name, title,
+            description: 'Calcula a retenção mensal da Categoria A em Angola em 2027, Lei n.º 12/26, Anexo II.',
+            inputSchema: { type: 'object', properties: { ...irpsFields, [key]: moneyInput }, required: [key], additionalProperties: false },
+            annotations: { readOnlyHint: false, untrustedContentHint: false },
+            execute(input) {
+              const result = engine(input);
+              for (const field of [...payroll2027.fields, key]) writeAmount('irps-' + field, input[field] ?? 0);
+              document.getElementById('irps-status').value = input.status ?? 'normal';
+              document.getElementById('irps-exemption').value = input.exemption ?? 'ordinary';
+              showIrpsDirection(direction);
+              selectMode('irps');
+              renderIrps(result, direction === 'net' ? input.targetNet : undefined);
+              return result;
+            }
+          });
+        }
+        register({
+          name: 'calculate_angola_irps_service_withholding_2027',
+          title: 'Calcular retenção de serviços em IRPS 2027',
+          description: 'Retenção individual da Categoria B a 6,5% para serviços sujeitos à retenção, Lei n.º 12/26, arts. 38.º e 45.º.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              direction: { type: 'string', enum: ['gross', 'net'] },
+              amount: moneyInput,
+              profile: { type: 'string', enum: payroll2027.serviceProfiles }
+            },
+            required: ['direction', 'amount'], additionalProperties: false
+          },
+          annotations: { readOnlyHint: false, untrustedContentHint: false },
+          execute(input) {
+            const result = payroll2027.service(input?.direction, input?.amount, input?.profile);
+            document.getElementById('service-regime').value = '2027';
+            document.getElementById('service-profile').value = result.profile;
+            document.getElementById('service-direction').value = input.direction;
+            writeAmount('service-amount', input.amount);
+            selectMode('service');
+            serviceLabel(input.direction);
+            renderService(result);
+            return result;
+          }
+        });
       }
 
       renderTable();
+      document.getElementById('irps-brackets').innerHTML = payroll2027.brackets.map(row =>
+        `<tr><td>${bracketLabel(row)}</td><td>${fmt(row.fixed)}</td><td>${pct(row.rate / 10000)}</td><td>${fmt(row.min)}</td></tr>`
+      ).join('');
       update();
       updateInverse();
       updateService();
+      updateIrps();
       selectMode('salary');
       registerWebMcp();
     })();

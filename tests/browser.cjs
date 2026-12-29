@@ -10,7 +10,10 @@ const root = join(__dirname, '..');
 const names = [
   'calculate_angola_payroll_2026',
   'calculate_angola_salary_proposal_2026',
-  'calculate_angola_service_withholding'
+  'calculate_angola_service_withholding',
+  'calculate_angola_irps_payroll_2027',
+  'calculate_angola_irps_salary_proposal_2027',
+  'calculate_angola_irps_service_withholding_2027'
 ];
 
 async function checkMoney(page, id, value, precision = 2) {
@@ -51,17 +54,17 @@ async function load(browser, width, surface) {
     await page.route(url + '**', async route => {
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === '/') await route.fulfill({ path: join(root, 'index.html'), contentType: 'text/html; charset=utf-8' });
-      else if (pathname === '/payroll.js') await route.fulfill({ path: join(root, 'payroll.js'), contentType: 'text/javascript; charset=utf-8' });
+      else if (['/payroll.js', '/irps.js'].includes(pathname)) await route.fulfill({ path: join(root, pathname), contentType: 'text/javascript; charset=utf-8' });
       else await route.abort();
     });
   }
   const response = await page.goto(url);
   assert.ok(response?.ok(), 'HTTP ' + response?.status() + ' ' + url);
   if (surface === 'none') return { page, errors };
-  await page.waitForFunction(async () => {
+  await page.waitForFunction(async count => {
     const tools = window.toolsUnderTest ? Object.values(window.toolsUnderTest) : await document.modelContext?.getTools?.();
-    return tools?.length === 3;
-  }, null, { timeout: 5000 });
+    return tools?.length === count;
+  }, names.length, { timeout: 5000 });
   const listed = await page.evaluate(async () => window.toolsUnderTest
     ? Object.keys(window.toolsUnderTest)
     : (await document.modelContext.getTools()).map(tool => tool.name));
@@ -80,11 +83,13 @@ async function checkLayout(page) {
 async function checkModes(page) {
   await checkMoney(page, 'gross', 560000);
   await checkMoney(page, 'net', 459142);
+  await page.locator('#tab-irt').focus();
+  await page.keyboard.press('Home');
+  assert.equal(await page.locator('#tab-service').getAttribute('aria-selected'), 'true');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#tab-irt').getAttribute('aria-selected'), 'true');
   await page.locator('#tab-salary').focus();
   await page.keyboard.press('End');
-  assert.equal(await page.locator('#tab-service').getAttribute('aria-selected'), 'true');
-  await page.keyboard.press('Home');
-  await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#tab-inverse').getAttribute('aria-selected'), 'true');
 
   const salary = await invoke(page, names[0], { base: 500000.25 });
@@ -149,6 +154,47 @@ async function checkModes(page) {
   await assert.rejects(invoke(page, names[0], {}));
   await assert.rejects(invoke(page, names[1], {}));
   await checkLayout(page);
+
+  const now = await invoke(page, names[3], { base: 380000, meal: 45000, transport: 45000, other: 30000, deductions: 1200 });
+  assert.equal(now.year, 2027);
+  assert.equal(await page.locator('#tab-irps').getAttribute('aria-selected'), 'true');
+  for (const id of ['base', 'gross', 'workerInss', 'irps', 'taxable', 'employerCost']) {
+    await checkMoney(page, 'irps-result-' + id, now[id]);
+  }
+  await checkMoney(page, 'irps-net', 443960);
+  await checkMoney(page, 'irt-comparison-tax', now.comparison.tax);
+  await checkMoney(page, 'irt-delta-net', now.comparison.netDifference);
+  await page.locator('#irps-base').fill('3053784.54');
+  await page.locator('#irps-meal').fill('0');
+  await page.locator('#irps-transport').fill('0');
+  await page.locator('#irps-other').fill('0');
+  await page.locator('#irps-deductions').fill('0');
+  await checkMoney(page, 'irps-net', 2380628);
+  await checkMoney(page, 'irps-result-irpsNormal', 581542.75);
+  const offer2027 = await invoke(page, names[4], { targetNet: 443960, meal: 45000, transport: 45000, other: 30000, deductions: 1200 });
+  assert.equal(offer2027.net, 443960);
+  assert.ok(offer2027.base <= 380000);
+  assert.equal(await page.locator('#irps-direction').inputValue(), 'net');
+  await checkMoney(page, 'irps-result-base', offer2027.base);
+  await checkMoney(page, 'irps-net', 443960);
+  await page.locator('#irps-targetNet').fill('443961');
+  await checkMoney(page, 'irps-net', 443961);
+  await checkLayout(page);
+
+  const newService = await invoke(page, names[5], { direction: 'net', amount: receipt.net, profile: 'no-accounting' });
+  assert.equal(newService.year, 2027);
+  assert.equal(newService.category, 'B');
+  assert.equal(newService.gross, receipt.gross);
+  assert.equal(newService.withholding, receipt.irt);
+  assert.match(await page.locator('#service-nature').textContent(), /liberatória/);
+  await page.locator('#service-direction').selectOption('gross');
+  await page.locator('#service-amount').fill(String(receipt.gross));
+  await checkMoney(page, 'service-net', receipt.net);
+  await checkMoney(page, 'service-irt', receipt.irt);
+  assert.equal((await invoke(page, names[5], { direction: 'gross', amount: receipt.gross, profile: 'no-accounting' })).net, receipt.net);
+  assert.deepEqual(await invoke(page, names[2], { direction: 'gross', amount: receipt.gross }), receipt);
+  assert.equal(await page.locator('#service-regime').inputValue(), '2026');
+  await checkLayout(page);
 }
 
 async function main() {
@@ -163,7 +209,8 @@ async function main() {
       assert.deepEqual(errors, []);
       if (process.env.IRT_SCREENSHOTS && [1280, 390].includes(width)) {
         await mkdir(process.env.IRT_SCREENSHOTS, { recursive: true });
-        for (const mode of ['salary', 'inverse', 'service']) {
+        await page.locator('#tab-irt').click();
+        for (const mode of ['salary', 'inverse', 'service', 'irps']) {
           await page.locator('#tab-' + mode).click();
           await page.screenshot({ path: join(process.env.IRT_SCREENSHOTS, mode + '-' + width + '.png'), fullPage: true });
         }
