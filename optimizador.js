@@ -84,7 +84,8 @@
   $('fact').min = payroll2026.RULES.start;
   $('fact').max = payroll2026.RULES.end;
   text('floorHelp', 'Piso geral de ' + kz(rules.generalMinimumPay) + ' por mês sem gratificações. O mínimo do base é uma escolha distinta. A/T acima de ' +
-    kz(rules.mealMonth) + ' / ' + kz(rules.transportMonth) + ' só na comparação isolada.');
+    kz(rules.mealMonth) + ' / ' + kz(rules.transportMonth) + ' só na comparação isolada. O mínimo de base por defeito é prudencial.');
+  text('validity', rules.version + ' · vigência de ' + rules.start + ' a ' + rules.end + '.');
   text('policy', rules.version + ' · ' + rules.notice + '.');
   const defaults = Array.from(document.querySelectorAll('input, select'), input => [input, input.value, input.checked]);
   function invalid(id, message) {
@@ -94,13 +95,20 @@
     error.field = input;
     throw error;
   }
-  function number(id) {
+  function aggregateCents(value) {
+    if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(value)) throw new RangeError('Precisão inválida.');
+    const [whole, decimalPart = ''] = value.split('.');
+    const cents = BigInt(whole) * BigInt(mathCore.CENTS) + BigInt(decimalPart.padEnd(2, '0'));
+    if (cents > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError('Montante acima do limite técnico.');
+    return Number(cents);
+  }
+  function number(id, aggregate = false) {
     const value = val(id).replace(',', '.');
-    try { return mathCore.cents(value); }
+    try { return aggregate ? aggregateCents(value) : mathCore.cents(value); }
     catch {
       const name = $(id).labels[0].firstChild.textContent;
       const group = $(id).closest('fieldset')?.querySelector('legend')?.textContent;
-      invalid(id, (group ? group + ' · ' : '') + name + ' — indique um valor não negativo sem separadores de milhares, com até duas casas decimais.');
+      invalid(id, (group ? group + ' · ' : '') + name + ' — indique um valor não negativo sem separadores de milhares, com até duas casas decimais e dentro do limite técnico.');
     }
   }
   function composition(prefix) {
@@ -115,7 +123,7 @@
   function buildRequest(reference) {
     const scenario = { ...fixed(), contract: val('contract'), o: number('other') };
     if (existing()) scenario.rights = { ...reference, min_f: number('minF'), min_n: number('minN'),
-      min_gross_year: number('minGross'), restructure_confirmed: $('restructure').checked };
+      min_gross_year: number('minGross', true), restructure_confirmed: $('restructure').checked };
     const domain = {};
     for (const key of Object.keys(limits)) {
       const min = number(key + 'Min'), max = number(key + 'Max'), step = number(key + 'Step');
@@ -124,19 +132,22 @@
       domain[key] = { min, max, step, anchor: number(key + 'Anchor') };
     }
     const guarantees = {};
-    for (const k of Object.keys(targets)) if (val('g' + k) !== '') guarantees[k] = number('g' + k);
+    for (const k of Object.keys(targets)) if (val('g' + k) !== '') guarantees[k] = number('g' + k, true);
     if (!/^[0-9]+$/.test(val('limit')) || !Number(val('limit')) || Number(val('limit')) > optimiser2027.bounds.evaluations)
       invalid('limit', 'Indique um número inteiro de avaliações entre 1 e ' + count(optimiser2027.bounds.evaluations) + '.');
     const q = { mode: mode(), scenario, domain, reference, minimum_pay: number('minimum'), targets: guarantees,
       limits: { evaluations: Number(val('limit')) }, confirmed: $('confirm').checked };
-    if (existing()) q.preserve = val('preserve');
-    if (q.mode === 'M1') q.fixed_gross = number('gross');
+    if (existing()) {
+      q.preserve = val('preserve');
+      q.contract_schedule_confirmed = $('contractSchedule').checked;
+    }
+    if (q.mode === 'M1') q.fixed_gross = number('gross', true);
     if (q.mode === 'M2') {
       const k = val('metric');
-      guarantees[k] = Math.max(number('target'), guarantees[k] ?? 0);
+      guarantees[k] = Math.max(number('target', true), guarantees[k] ?? 0);
       q.cost = val('cost');
     }
-    if (q.mode === 'M3') q.budget_year = number('budget');
+    if (q.mode === 'M3') q.budget_year = number('budget', true);
     if (val('fifth')) q.fifth = val('fifth');
     if ($('refine').checked) q.refine = { step: number('fine'), radius: number('radius') };
     return q;
@@ -149,7 +160,7 @@
       ' em ' + names[year.n_month - 1] + ' · ' + (year.status === 'retired' ? 'Reformado' : 'Normal');
   }
   let refYear, current, meta, activeId = 0, runningId = null, savedId = null, ready = false, pageToken = 0;
-  let offset = 0, peers = null, selected = null;
+  let offset = 0, peers = null, selected = null, selectedReport = null;
   const worker = new Worker('optimiser-worker.js');
   const size = 6;
   function referenceView(year) {
@@ -200,6 +211,8 @@
           invalid(key, 'Indique entre ' + bp(rules.legalBonusMin) + ' e ' + bp(rules.regularBonusMax) +
             ' em Calendário e gratificações. Para excessos use a comparação isolada.');
       }
+      if (existing() && !$('contractSchedule').checked)
+        invalid('contractSchedule', 'Confirme as condições vigentes para pesquisar. Use a comparação isolada se forem diferentes ou desconhecidas.');
       refYear = annual2027.calculate(parts, { ...options, o });
       referenceView(refYear);
       const request = buildRequest(reference);
@@ -273,6 +286,8 @@
   }
   function select(report, button, focus) {
     selected = report.values;
+    selectedReport = report;
+    show('export', true);
     const { b, a, t } = selected;
     const year = annual2027.calculate({ b, a, t }, current.scenario);
     for (const item of $('list').children) item.setAttribute('aria-pressed', String(item === button));
@@ -298,6 +313,8 @@
     show('peers', false);
     $('list').replaceChildren();
     $('detail').replaceChildren();
+    selectedReport = null;
+    show('export', false);
     $('prev').disabled = $('next').disabled = true;
     worker.postMessage({ type: 'page', id: savedId, group: peers ? 'frontier' : val('group'),
       order: val('order'), offset, size, peers, token: ++pageToken });
@@ -327,7 +344,7 @@
       grid: 'Grelha completa. Os pontos entre passos não foram todos avaliados.',
       sample: 'Amostra refinada. A fronteira é exacta apenas no conjunto avaliado.',
       partial: 'Pesquisa parcial por ' + reasons[meta.stop] + '. A fronteira abrange apenas o prefixo concluído.' };
-    text('resultTitle', { optimal: 'Óptimo certificado no domínio declarado', infeasible: 'Inviável no domínio declarado ao cêntimo',
+    text('resultTitle', { optimal: 'Óptimo matemático certificado no domínio declarado, condicionado à R1 e aos pressupostos', infeasible: 'Inviável no domínio declarado ao cêntimo',
       best_observed: 'Melhor resultado observado', none_observed: 'Nenhuma proposta encontrada no conjunto avaliado' }[meta.status]);
     text('resultStatus', scope[meta.coverage] + (!meta.certified ? ' Sem garantia global.' : '') +
       ' ' + count(meta.evaluations) + ' avaliações · ' + count(meta.feasible) + ' admissíveis · ' +
@@ -397,12 +414,16 @@
     show('results', false);
     $('list').replaceChildren();
     $('detail').replaceChildren();
+    selectedReport = null;
+    show('export', false);
   }
   function clearAlternative() {
     $('altOutput').replaceChildren();
     show('altError', false);
   }
   function changed(event) {
+    if (event?.target.matches('#contract, #refFields input, #meal, #transport, #F, #N, #FMonth, #NMonth, #status'))
+      $('contractSchedule').checked = false;
     invalidate();
     clearAlternative();
     if (event?.target !== $('confirm')) $('confirm').checked = false;
@@ -432,6 +453,23 @@
   $('cancel').onclick = () => {
     $('cancel').disabled = true;
     worker.postMessage({ id: runningId, type: 'cancel' });
+  };
+  $('export').onclick = () => {
+    if (!selectedReport || !meta) return;
+    const { values, deltas, pareto, equal_vector_count, slack, remaining } = selectedReport;
+    const snapshot = { currency: 'AOA', unit: 'cêntimos inteiros', mode: current.mode,
+      scenario: meta.scenario, rights: current.scenario.rights ?? null,
+      domain: current.domain, targets: current.targets, minimum_pay: current.minimum_pay,
+      fixed_gross: current.fixed_gross, budget_year: current.budget_year, cost: current.cost,
+      coverage: meta.coverage, certified: meta.certified, status: meta.status,
+      evaluations: meta.evaluations, reference: meta.reference, selection: values,
+      differences: deltas, pareto, equal_vector_count, slack, remaining };
+    const download = el('a');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+    download.href = url;
+    download.download = 'simulacao-remuneratoria.json';
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $('prev').onclick = () => page(Math.max(0, offset - size));
   $('next').onclick = () => page(offset + size);
@@ -471,7 +509,7 @@
     set('other', val('refo'));
     changed();
   };
-  $('csjb').onclick = () => { set('meal', 0); set('transport', 0); changed(); };
+  $('csjb').onclick = () => { set('meal', 0); set('transport', 0); $('contractSchedule').checked = false; changed(); };
   $('compareLink').onclick = () => { $('compare').open = true; };
   $('compare').oninput = clearAlternative;
   $('copy').onclick = () => {
@@ -491,13 +529,19 @@
       const out = $('altOutput');
       out.append(el('h3', 'Hipótese isolada · ' + profileNames[year.profile]),
         el('p', year.notices.join(' ') + (b < parts.b ? ' Redução contrafactual do base.' : '') +
-        ' Sem validação de direitos. Comparação com a referência R1.', 'alert'));
+        ' Sem validação de direitos. Diferenças entre hipóteses declaradas, com referência R1. O contrato real pode ter outras condições.', 'alert'));
       if (val('fact')) {
         const history = payroll2026.monthly({ b, a, t, o, status: year.status, fact_date: val('fact') });
+        out.append(el('p', 'IRT 2026 · política ' + history.profile + ' · ' + history.notice +
+          '. A observação empírica de arredondamento à unidade mais próxima em algumas folhas de 2026 permanece uma variante sem confirmação oficial. IRPS 2027 na hipótese usa ' + profileNames[year.profile] + '.'));
         pair(out, 'IRT 2026 · mês normal em ' + val('fact'), kz(history.irt));
         pair(out, 'Líquido normal de 2026', kz(history.net));
         pair(out, 'Diferença líquida 2027 − 2026', kz(year.net_month - history.net));
       }
+      out.append(el('h4', 'Alimentação e transporte · exclusão e excesso sujeito'),
+        el('p', 'Exclusão fiscal condicionada ao perfil e aos limites mensal e acumulado anual. O excesso entra no rendimento sujeito do mês. Os limites de exclusão fiscal não proíbem o pagamento.'),
+        table(['Mês', 'A excluída', 'A sujeita', 'T excluído', 'T sujeito'],
+          year.month_rows.map((row, i) => [names[i], ...[row.ea, row.a - row.ea, row.et, row.t - row.et].map(fmt)])));
       details(out, year, reference);
       out.focus();
     } catch (e) {

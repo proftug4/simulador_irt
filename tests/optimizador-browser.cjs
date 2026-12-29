@@ -16,10 +16,21 @@ async function exercise(browser, width) {
     if (req.method() !== 'GET' || !allowed.has(req.url())) errors.push('Pedido fora dos recursos previstos.');
   });
   const p = await context.newPage();
+  const downloads = [];
+  p.on('download', download => downloads.push(download));
   p.setDefaultTimeout(12000);
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await p.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('message', ({ data }) => {
+          if (data.type === 'done') this.postMessage({ type: 'cancel', id: data.id });
+        });
+      }
+    };
     for (const target of [document, navigator]) Object.defineProperty(target, 'modelContext', { value: undefined });
   });
   const click = id => p.locator('#' + id).click();
@@ -150,6 +161,14 @@ async function exercise(browser, width) {
       await fill('other', 9000);
       assert.ok(await p.isVisible('#error'));
       await p.check('#restructure');
+      assert.match(await read('error'), /condiçõesvigentes/);
+      await p.check('#contractSchedule');
+      await choose('meal', 12);
+      assert.equal(await p.isChecked('#contractSchedule'), false);
+      assert.match(await read('error'), /condiçõesvigentes/);
+      assert.equal(await read('netRef'), '—');
+      await choose('meal', 0);
+      await p.check('#contractSchedule');
       await run();
       await metric('Líquido anual', '3568317,00');
       assert.match(await read('context'), /dominada/);
@@ -199,8 +218,41 @@ async function exercise(browser, width) {
       await fill('gmin_ordinary', 0);
       await fill('target', 180000);
       await run();
-      assert.match(await read('resultTitle'), /^Óptimocertificado/);
+      assert.match(await read('resultTitle'), /^Óptimomatemáticocertificado/);
       assert.match(await read('detail'), /Natal.*Julho/);
+      assert.equal(downloads.length, 0);
+      const pending = p.waitForEvent('download');
+      await click('export');
+      const download = await pending;
+      assert.equal(download.suggestedFilename(), 'simulacao-remuneratoria.json');
+      const snapshot = JSON.parse(await require('node:fs/promises').readFile(await download.path(), 'utf8'));
+      assert.equal(snapshot.selection.b, 20100000);
+      assert.equal(snapshot.reference.b, 30000000);
+      assert.equal(snapshot.scenario.n_month, 7);
+      assert.equal(snapshot.scenario.profile, 'R1');
+      assert.equal(snapshot.coverage, 'cent');
+      assert.equal(snapshot.certified, true);
+      assert.equal(snapshot.differences.b.absolute, -9900000);
+      await click('reset');
+      await mode(3);
+      for (const [id, value] of Object.entries({ refb:100000000, bMin:100000000, bMax:100000000,
+        aMax:0, tMax:0, budget:10000000000 })) await fill(id, value);
+      await run();
+      await metric('Custo anual', '1400000000,00');
+      await fill('budget', '90071992547409,92');
+      assert.ok(await p.isVisible('#error'));
+      await fill('refb', '1000000000,01');
+      assert.ok(await p.isVisible('#error'));
+      await click('reset');
+      await p.locator('#compare summary').click();
+      await fill('altb', 250000);
+      await fill('alta', 45000);
+      await click('compareRun');
+      assert.match(await read('altOutput'), /14904,00/);
+      assert.match(await read('altOutput'), /271246,00/);
+      const january = p.locator('#altOutput table').first().locator('tbody tr').first();
+      assert.deepEqual((await january.locator('td').allTextContents()).map(clean),
+        ['43000,00', '2000,00', '0,00', '0,00']);
     }
     assert.equal(requests.length, loaded);
     assert.deepEqual(await p.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]), [0, 0, '']);

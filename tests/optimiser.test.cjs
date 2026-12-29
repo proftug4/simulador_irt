@@ -201,9 +201,9 @@ test('Contrato existente exige confirmação autónoma do calendário e gratific
     const reference = { b: 20000000, a, t: 0, o: 0 };
     const meal_calendar = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
     const proposal = { ...reference, b: 20400000 };
-    const original = annual.calculate(reference);
-    const recalculated = annual.calculate(reference, { meal_calendar });
-    const simulated = annual.calculate(proposal, { meal_calendar });
+    const original = annual.calculate({ b: reference.b, a, t: 0 });
+    const recalculated = annual.calculate({ b: reference.b, a, t: 0 }, { meal_calendar });
+    const simulated = annual.calculate({ b: proposal.b, a, t: 0 }, { meal_calendar });
     assert.deepEqual([original.g, recalculated.g, simulated.g], [originalGross, alteredGross, proposedGross]);
     if (a === 4300000)
       assert.deepEqual([original.month_rows[11].net, simulated.month_rows[11].net], [22887600, 19021900]);

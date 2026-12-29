@@ -59,6 +59,8 @@
 <label>Natal · mínimo nominal<input id="minN"></label>
 </div>
 <label class="check"><input type="checkbox" id="restructure">Confirmo a admissibilidade de reestruturar rubricas de alimentação, transporte ou outros complementos apenas para esta simulação.</label>
+<label class="check"><input type="checkbox" id="contractSchedule">Declaro que os calendários de alimentação e transporte, as percentagens e os meses das gratificações são os vigentes no contrato e serão mantidos nas propostas.</label>
+<p>Se as condições diferirem ou forem desconhecidas, use a comparação isolada como hipótese ilustrativa. O base pode afectar as gratificações, indemnizações e outros direitos. Confirme as condições aplicáveis.</p>
 <button type="button" id="protect">Aplicar rubricas actuais como pisos</button>
 </section>
 <details open><summary>Limites da pesquisa</summary>
@@ -101,7 +103,13 @@
 <p id="coverage"></p>
 <div id="warning" class="alert" hidden></div>
 <p id="policy" class="policy"></p>
-<label class="check"><input id="confirm" type="checkbox">Confirmo os limites, os direitos e a natureza efectiva das rubricas para esta simulação.</label>
+<h3>Âmbito da pesquisa</h3>
+<ul>
+<li>Categoria A, um único empregador, ano completo de 12 meses e base constante. Regime geral ou reformado, conforme aplicável.</li>
+<li>Sem admissão, cessação, suspensão, retroactivos, pagamentos fraccionados, prestações em espécie ou por terceiros, isenções pessoais, regimes especiais ou benefícios sociais com incidência diferenciada.</li>
+</ul>
+<p>Fora deste âmbito, use apenas uma hipótese informativa se o cenário for representável. O custo apresentado é o custo salarial directo, composto pelo bruto e INSS patronal.</p>
+<label class="check"><input id="confirm" type="checkbox">Declaro que o cenário é elegível nestas condições. Confirmo os limites, os direitos e a natureza efectiva das rubricas.</label>
 <div id="error" class="alert" role="alert" hidden></div>
 <button class="primary" type="submit" id="run" disabled>Pesquisar propostas</button>
 <div id="running" hidden><progress id="progress" aria-label="Pesquisa"></progress><p id="progressText" role="status"></p><button type="button" id="cancel">Cancelar e ver parciais</button></div>
@@ -123,6 +131,7 @@
 <div id="list"></div>
 <nav aria-label="Páginas de resultados"><button id="prev">Anterior</button><span id="page"></span><button id="next">Seguinte</button></nav>
 <button id="peers" hidden></button>
+<button id="export" type="button" hidden>Descarregar selecção e referência (JSON)</button>
 <div id="detail" tabindex="-1"></div>
 </div>
 </section>
@@ -137,6 +146,18 @@
 <p>Comparação mensal histórica apenas para o mês normal equivalente, com data conhecida. Sem retroactivos ou rectificações.</p>
 <button class="primary" id="compareRun">Simular hipótese isolada</button>
 <div role="alert" class="alert" id="altError" hidden></div><div id="altOutput" tabindex="-1"></div>
+</details>
+<details class="panel"><summary>Fontes oficiais e questões em aberto</summary>
+<p id="validity"></p>
+<p>R1 é uma interpretação operacional provisória. Carecem de confirmação a imputação do INSS ao Natal, o tratamento de gratificações acima de 100%, a unidade e a ordem do arredondamento, a acumulação anual irregular, o fraccionamento e a remissão do artigo 38.º. A certificação matemática respeita ao domínio e aos pressupostos declarados. A confirmação fiscal e contratual requer verificação própria.</p>
+<ul>
+<li><a target="_blank" rel="noopener noreferrer" href="https://diariodarepublica.gov.ao/dr/i-serie/2026/246/download#page=35">Lei 12/26, DR de 29/12/2026, Anexo II</a></li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://www.ucm.minfin.gov.ao/cs/groups/public/documents/document/aw41/mje2/~edisp/minfin5216784.pdf#page=20">Lei 14/25, Anexo I, IRT de 2026</a></li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://portal.inss.gov.ao/wp-content/uploads/2021/10/227_18.pdf#page=13">Decreto Presidencial 227/18, INSS</a></li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://www.maptss.gov.ao/wp-content/uploads/2024/06/Lei-Geral-do-Trabalho-2023.pdf#page=78">Lei Geral do Trabalho</a></li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://maptss.gov.ao/empresas-devem-pagar-o-salario-minimo-de-100-mil-kwanzas-a-partir-do-dia-16-de-setembro/">MAPTSS, salário mínimo geral</a></li>
+<li><a target="_blank" rel="noopener noreferrer" href="https://www.ucm.minfin.gov.ao/cs/groups/public/documents/document/aw4x/mzg5/~edisp/minfin1389481.pdf">Código Geral Tributário, artigos 26.º e 121.º</a></li>
+</ul>
 </details>
 <footer>Estimativa condicional da remuneração de um empregador. Não apura a liquidação definitiva nem autoriza o processamento salarial. Confirme o enquadramento laboral, fiscal e contributivo. Os dados ficam apenas na memória desta página.</footer>
 </main></body></html>
