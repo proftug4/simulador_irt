@@ -451,7 +451,7 @@
   $('preset').onclick = () => {
     restore();
     $('setup').elements.mode.value = 'M2';
-    for (const [k, min, max] of [['b', 170000, 200000], ['a', 40000, 43000], ['t', 40000, 43000]]) {
+    for (const [k, min, max] of [['b', 170000, 200000], ['a', 40000, limits.a[1]], ['t', 40000, limits.t[1]]]) {
       set(k + 'Min', min);
       set(k + 'Anchor', min);
       set(k + 'Max', max);
