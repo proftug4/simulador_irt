@@ -65,7 +65,7 @@ def service(amounts):
     results = []
     for amount in amounts:
         gross = D(str(amount))
-        tax = (gross * D('.065')).to_integral_value(rounding=ROUND_CEILING)
+        tax = (gross * D('.065')).quantize(D('.01'), rounding=ROUND_HALF_UP)
         results.append(dict(gross=gross, irt=tax, net=gross - tax))
     return results
 

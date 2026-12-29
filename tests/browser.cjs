@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
+const receipt = require('./fixtures/agt-service-withholding-2026.json');
 
 const deployedUrl = process.env.IRT_TEST_URL;
 const url = deployedUrl || 'http://localhost:3000/';
@@ -134,15 +135,16 @@ async function checkModes(page) {
   assert.match(await page.locator('#inv-gap').textContent(), /corresponde/);
   await checkLayout(page);
 
-  const service = await invoke(page, names[2], { direction: 'net', amount: 93.51 });
-  assert.deepEqual(service, { gross: 100.51, irtRate: 0.065, irt: 7, net: 93.51, currency: 'AOA' });
+  const service = await invoke(page, names[2], { direction: 'net', amount: receipt.net });
+  assert.deepEqual(service, receipt);
   await checkMoney(page, 'service-gross', service.gross);
   await checkMoney(page, 'service-net', service.net);
   await page.locator('#service-direction').selectOption('gross');
-  await page.locator('#service-amount').fill('100.51');
+  await page.locator('#service-amount').fill(String(receipt.gross));
   await checkMoney(page, 'service-net', service.net);
   await checkMoney(page, 'service-irt', service.irt);
-  assert.deepEqual(await invoke(page, names[2], { direction: 'gross', amount: 100.51 }), service);
+  assert.match(await page.locator('#service-formula').textContent(), /cêntimo mais próximo/);
+  assert.deepEqual(await invoke(page, names[2], { direction: 'gross', amount: receipt.gross }), receipt);
   await assert.rejects(invoke(page, names[2], { direction: 'gross', amount: null }));
   await assert.rejects(invoke(page, names[0], {}));
   await assert.rejects(invoke(page, names[1], {}));
