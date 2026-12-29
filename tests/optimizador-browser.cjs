@@ -239,6 +239,18 @@ async function exercise(browser, width) {
         aMax:0, tMax:0, budget:10000000000 })) await fill(id, value);
       await run();
       await metric('Custo anual', '1400000000,00');
+      await choose('contract', 'existing');
+      for (const [id, value] of Object.entries({ minGross:1300000000, minF:50000000, minN:50000000 }))
+        await fill(id, value);
+      await p.check('#contractSchedule');
+      await run();
+      await metric('Custo anual', '1400000000,00');
+      await mode(2);
+      await choose('metric', 'net_year');
+      await fill('target', '1000000000,01');
+      await run(true);
+      assert.match(await read('resultTitle'), /^Inviável/);
+      await mode(3);
       await fill('budget', '90071992547409,92');
       assert.ok(await p.isVisible('#error'));
       await fill('refb', '1000000000,01');
