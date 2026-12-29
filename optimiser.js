@@ -183,7 +183,8 @@ const optimiser2027 = (() => {
     const complete = axes.every(k => grid[k].size === grid[k].max - grid[k].min + 1);
     const objective = mode === 'M1' ? 'net_month' : mode === 'M2' ? cost : 'net_year';
     return { annual, o, minimum, guarantees, grid, estimate: String(estimate), complete, objective,
-      budget, refinement, mode, fixed_gross, budget_year, keys: directions(fifth), reference: summary(refYear),
+      budget, refinement, mode, fixed_gross, budget_year, keys: directions(fifth), reference: summary(refYear), referenceNotices: refYear.notices,
+      rights: rights ? { ...rights } : null,
       scenario: { contract: s.contract, preserve, status: refYear.status, profile: refYear.profile,
         policy_version: refYear.policy_version, notice: rules.notice, meal_calendar: refYear.meal_calendar,
         transport_calendar: refYear.transport_calendar, pf_bp: refYear.pf_bp, pn_bp: refYear.pn_bp,
@@ -263,7 +264,7 @@ const optimiser2027 = (() => {
       }
     }
     yield* scan(null);
-    const initial = { ...progress(), frontier: orderedFront(), best, complete: !stop };
+    const initial = { ...progress(), frontier: orderedFront(), best: [...best], complete: !stop };
     let selected = [];
     if (!stop && p.refinement && !p.complete && initial.frontier.length) {
       stage = 'refinement';
@@ -280,14 +281,14 @@ const optimiser2027 = (() => {
       : certified ? 'infeasible' : 'none_observed';
     const groups = new Map();
     const signature = row => vector(row, p.keys).join(',');
-    for (const row of rows) {
+    for (const row of frontier) {
       const key = signature(row);
       groups.set(key, (groups.get(key) || 0) + 1);
     }
     const members = new Set(frontier);
     function report(row) {
-      check(groups.has(signature(row)) && rowSet.has(row), 'Composição fora dos resultados.');
-      return { values: row, pareto: members.has(row), equal_vector_count: groups.get(signature(row)),
+      check(rowSet.has(row), 'Composição fora dos resultados.');
+      return { values: row, pareto: members.has(row), equal_vector_count: groups.get(signature(row)) || 0,
         deltas: deltas(row, p.reference),
         slack: Object.fromEntries(p.guarantees.map(([k, v]) => [k, row[k] - v])),
         remaining: p.mode === 'M3' ? p.budget_year - row.cost_year : null };
@@ -298,11 +299,14 @@ const optimiser2027 = (() => {
       bestCount: best.length, centres: selected.length, grid: p.grid, refinement: p.refinement, budget: p.budget,
       objective: p.objective, mode: p.mode, dimensions: p.keys, scenario: p.scenario, minimum_pay: p.minimum,
       targets: Object.fromEntries(p.guarantees), fixed_gross: p.fixed_gross, budget_year: p.budget_year,
-      reference: p.reference, referenceDominated: frontier.some(row => {
+      rights: p.rights, reference: p.reference, referenceNotices: p.referenceNotices,
+      referenceDominated: frontier.some(row => {
         const v = vector(row, p.keys), ref = vector(p.reference, p.keys);
         return v.every((x, i) => x >= ref[i]) && v.some((x, i) => x > ref[i]);
       }) };
-    return { metadata, initial, rows, frontier, best, report };
+    const referenceReport = { values: p.reference, dominated: metadata.referenceDominated,
+      equal_vector_count: groups.get(signature(p.reference)) || 0, deltas: deltas(p.reference, p.reference) };
+    return { metadata, initial, rows, frontier, best, report, referenceReport };
   }
 
   function run(request) {
