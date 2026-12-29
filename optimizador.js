@@ -13,7 +13,20 @@
     irps: 'IRPS retido · ano', net_year: 'Líquido anual', cost_year: 'Custo anual', ea: 'Alimentação excluída · ano', et: 'Transporte excluído · ano' };
   const decimal = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const count = value => BigInt(value).toLocaleString('pt-PT');
-  const fmt = value => decimal.format(value / mathCore.CENTS);
+  const wholeKz = new Intl.NumberFormat('pt-PT');
+  const centsPerKz = BigInt(mathCore.CENTS);
+  function fmt(value) {
+    const cents = BigInt(value);
+    const magnitude = cents < 0n ? -cents : cents;
+    const fraction = String(magnitude % centsPerKz).padStart(2, '0');
+    return (cents < 0n ? '-' : '') + wholeKz.format(magnitude / centsPerKz) + ',' + fraction;
+  }
+  function roundedMeanCents(total, periods) {
+    const sum = BigInt(total), divisor = BigInt(periods);
+    const magnitude = sum < 0n ? -sum : sum;
+    const rounded = magnitude / divisor + (magnitude % divisor * 2n >= divisor ? 1n : 0n);
+    return sum < 0n ? -rounded : rounded;
+  }
   const kz = value => fmt(value) + ' Kz';
   const pct = value => value === null ? 'n/a' : decimal.format(value.numerator / value.denominator) + '%';
   const bp = value => decimal.format(value * 100 / mathCore.RATE_SCALE) + '%';
@@ -275,8 +288,8 @@
       block.append(el('strong', kz(row[k])), el('small', 'Ref. ' + fmt(ref[k]) + ' · Δ ' + fmt(changes[k].absolute)));
       cards.append(block);
     }
-    parent.append(cards, el('p', describe(year)), el('p', 'Média mensal de líquido ' + kz(year.net_year / year.month_rows.length) +
-      ' (apresentação arredondada). O mínimo ordinário retira as gratificações de cada mês. O efectivo inclui os pagamentos agendados.'));
+    parent.append(cards, el('p', describe(year)), el('p', 'Média mensal de líquido ' + kz(roundedMeanCents(year.net_year, year.month_rows.length)) +
+      ' (arredondada ao cêntimo para apresentação, com meios cêntimos afastados de zero). O mínimo ordinário retira as gratificações de cada mês. O efectivo inclui os pagamentos agendados.'));
     parent.append(table(['Indicador · Kz', 'Referência', 'Selecção', 'Diferença', 'Variação'],
       Object.entries(money).map(([k, name]) => [name, fmt(ref[k]), fmt(row[k]), fmt(changes[k].absolute), pct(changes[k].percent)])));
     const monthly = el('details');
@@ -457,12 +470,16 @@
   $('export').onclick = () => {
     if (!selectedReport || !meta) return;
     const { values, deltas, pareto, equal_vector_count, slack, remaining } = selectedReport;
-    const snapshot = { currency: 'AOA', unit: 'cêntimos inteiros', mode: current.mode,
+    const { objective, dimensions, refinement, budget, stop, stage, estimate, visits, evaluations,
+      feasible, comparisons, initialCount, initialFrontier, frontierCount, bestCount, centres } = meta;
+    const snapshot = { scope: 'Apenas a selecção e a referência. A fronteira completa fica fora deste ficheiro.',
+      request: current, objective, dimensions, refinement, budget, stop, stage, estimate, visits, feasible,
+      comparisons, initialCount, initialFrontier, frontierCount, bestCount, centres, currency: 'AOA', unit: 'cêntimos inteiros', mode: current.mode,
       scenario: meta.scenario, rights: current.scenario.rights ?? null,
       domain: current.domain, targets: current.targets, minimum_pay: current.minimum_pay,
       fixed_gross: current.fixed_gross, budget_year: current.budget_year, cost: current.cost,
       coverage: meta.coverage, certified: meta.certified, status: meta.status,
-      evaluations: meta.evaluations, reference: meta.reference, selection: values,
+      evaluations, reference: meta.reference, selection: values,
       differences: deltas, pareto, equal_vector_count, slack, remaining };
     const download = el('a');
     const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));

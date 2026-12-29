@@ -54,6 +54,13 @@ async function exercise(browser, width) {
     await wait(empty ? 'results' : 'list button');
     await checkWidth();
   }
+  async function exportSelection() {
+    const pending = p.waitForEvent('download');
+    await click('export');
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), 'simulacao-remuneratoria.json');
+    return JSON.parse(await require('node:fs/promises').readFile(await download.path(), 'utf8'));
+  }
   async function metric(name, amount) {
     const tr = p.locator('#detail table').first().locator('tr').filter({ has: p.getByRole('rowheader', { name, exact: true }) });
     assert.equal(clean(await tr.locator('td').nth(1).innerText()), amount);
@@ -113,6 +120,7 @@ async function exercise(browser, width) {
     assert.match(await read('resultStatus'), /3142avaliações.*170nafronteira/);
     await metric('Líquido normal', '282200,00');
     await metric('Líquido anual', '3581188,00');
+    assert.match(await read('detail'), /Médiamensaldelíquido298432,33Kz/);
     await metric('Custo anual', '4121900,00');
     await metric('Mínimo ordinário', '240283,00');
     await p.locator('#detail summary').click();
@@ -123,8 +131,24 @@ async function exercise(browser, width) {
       await click('csjb');
       assert.equal(await p.inputValue('#meal'), '0');
       await fill('limit', 2);
+      await choose('fifth', 'b');
       await run();
       assert.match(await read('resultStatus'), /parcialporlimitedeavaliações/i);
+      assert.equal(downloads.length, 0);
+      const partial = await exportSelection();
+      assert.equal(partial.coverage, 'partial');
+      assert.equal(partial.stop, 'evaluations');
+      assert.equal(partial.evaluations, 2);
+      assert.equal(partial.certified, false);
+      assert.equal(partial.objective, 'net_month');
+      assert.equal(partial.request.confirmed, true);
+      assert.equal(partial.request.refine.step, 10000);
+      assert.equal(partial.refinement.centres, 8);
+      assert.equal(partial.budget.evaluations, 2);
+      assert.equal(partial.request.fifth, 'b');
+      assert.equal(partial.dimensions.length, 5);
+      assert.equal(partial.dimensions.at(-1), 'b');
+      assert.match(partial.scope, /Apenas a selecção e a referência/);
       await click('reset');
       await mode(2);
       await p.check('#confirm');
@@ -220,12 +244,8 @@ async function exercise(browser, width) {
       await run();
       assert.match(await read('resultTitle'), /^Óptimomatemáticocertificado/);
       assert.match(await read('detail'), /Natal.*Julho/);
-      assert.equal(downloads.length, 0);
-      const pending = p.waitForEvent('download');
-      await click('export');
-      const download = await pending;
-      assert.equal(download.suggestedFilename(), 'simulacao-remuneratoria.json');
-      const snapshot = JSON.parse(await require('node:fs/promises').readFile(await download.path(), 'utf8'));
+      assert.equal(downloads.length, 1);
+      const snapshot = await exportSelection();
       assert.equal(snapshot.selection.b, 20100000);
       assert.equal(snapshot.reference.b, 30000000);
       assert.equal(snapshot.scenario.n_month, 7);
@@ -233,6 +253,18 @@ async function exercise(browser, width) {
       assert.equal(snapshot.coverage, 'cent');
       assert.equal(snapshot.certified, true);
       assert.equal(snapshot.differences.b.absolute, -9900000);
+      const baseRow = p.locator('#detail table').first().locator('tr').filter({
+        has: p.getByRole('rowheader', { name: 'Vencimento base', exact: true })
+      });
+      assert.equal(clean(await baseRow.locator('td').nth(2).innerText()), '-99000,00');
+      await metric('Alimentação', '0,00');
+      await click('reset');
+      await mode(3);
+      for (const [id, value] of Object.entries({ bMin:200000, bMax:200000,
+        aMax:0, tMax:0, budget:'90071992547409,91' })) await fill(id, value);
+      await run();
+      assert.match(await read('detail'), /Saldodoorçamento90071989747409,91Kz/);
+
       await click('reset');
       await mode(3);
       for (const [id, value] of Object.entries({ refb:100000000, bMin:100000000, bMax:100000000,
@@ -245,6 +277,10 @@ async function exercise(browser, width) {
       await p.check('#contractSchedule');
       await run();
       await metric('Custo anual', '1400000000,00');
+      const existing = await exportSelection();
+      assert.equal(existing.request.contract_schedule_confirmed, true);
+      assert.equal(existing.request.confirmed, true);
+      assert.equal(existing.scenario.policy_version, 'IRPS-2027-12/26-v0.3');
       await mode(2);
       await choose('metric', 'net_year');
       await fill('target', '1000000000,01');
