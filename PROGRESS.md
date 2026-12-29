@@ -287,3 +287,9 @@ O JSON é criado em memória e guardado no dispositivo quando solicitado. O fich
 Os comandos de reprodução da fase 4 incluem todos os testes permanentes da fase 5. Reutilizámos a montagem local a partir da lista Azure e a cópia sob /simulador_irt/. As quatro larguras são simuladas em Chromium real, com Node 24.22.3 e Chromium 156.0.8078.79. Sem verificação em telefone físico nem alteração de configuração de publicação.
 
 Resultados da repetição. Node 43/43 em 48,65 s. Coincidiram os 16 045 campos mensais, os 38 cenários anuais com 456 linhas e os 26 966 campos do optimizador, incluindo os 90 candidatos Pareto. Interface Chromium aprovada nas quatro larguras em ambas as montagens, 100,34 s Azure e 89,61 s Pages. Simulador e seis contratos WebMCP em 25,46/39,36 s, ensaio anual em 9,69/10,09 s e Worker em 17,69/9,27 s. Tempos de parede com ensaios simultâneos. Os logs e as capturas sintéticas ficam fora da árvore Git.
+
+## Fase 6 — aceitação técnica
+
+A aceitação independente da fase 5 incidiu sobre `262f53e`. A fase 6 corrige a apresentação de cêntimos por quociente e resto, com arredondamento da média apenas para apresentação, e completa o JSON com o pedido exacto, dimensões, refinamento, limites, cobertura, causa da interrupção e contagens. O pedido inclui as confirmações aplicáveis. O ficheiro voluntário identifica o escopo de selecção e referência. As decisões matemáticas e os motores fiscais são os da fase 5.
+
+O [relatório de aceitação](ACCEPTANCE.md) reúne rastreabilidade v0.3/A01–A17 e C01–C10, observações dos auditores e da coordenação, reprodução local e plano condicionado de integração, publicação e reversão. A medição final da fase 6 cabe à coordenação. O navegador e o oráculo externo continuam a exigir verificação manual antes de integrar.
