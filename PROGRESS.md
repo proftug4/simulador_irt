@@ -224,3 +224,11 @@ IRT_TEST_URL=http://127.0.0.1:31907/ node tests/optimiser-browser.cjs
 ```
 
 Retoma após aceitação da fase 3. A futura interface deverá apresentar a referência mesmo dominada, garantias e limites, permitir cancelar, paginar e obter o detalhe anual apenas a pedido. Não se iniciou a fase 4 nem se alteraram o HTML, a montagem Azure ou os gatilhos.
+
+## Fase 4 — critérios prévios sobre `6c2228f`
+
+- Entrada autónoma optimizador.html, dependências exclusivamente locais, sem persistência, telemetria ou alteração do simulador e WebMCP. Montagem Azure só acrescenta ficheiros.
+- Validar por interface os modos M1/M2/M3, referência, contratos, direitos, calendários, pisos, garantias, grelha e âncoras, erros ao cêntimo e separação de comparações. Demonstrar uma proposta para alvo normal de 250 000 Kz.
+- Estimar antes de executar, expor limites e alcance, permitir cancelamento, conservar paridades, paginar e comparar os indicadores. Descartar respostas obsoletas. Nunca inferir inviabilidade de uma amostra.
+- Chromium nas duas raízes HTTP locais a 1280/390/320/280 px, teclado, sem WebMCP e sem rede após carregamento. Regressões completas e CI no ramo. Documentar limitações e reversão sem executar publicação.
+- Errata da v0.3 já confirmada na fase 3. A pequena grelha tem 18 combinações, 17 admissíveis. Originais intactos.
