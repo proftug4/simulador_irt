@@ -508,6 +508,15 @@
             </details>
           </div>
           <p class="result-note">Retenção de um mês. A liquidação anual, quando aplicável, segue regras próprias e pode considerar outros rendimentos e deduções.</p>
+          <details>
+            <summary>Convenções e limites da simulação</summary>
+            <div class="lines" id="irps-conventions">
+              <p class="result-note">O INSS é arredondado ao cêntimo. O IRPS mensal soma as parcelas normal e autónoma e arredonda o total por excesso ao kwanza.</p>
+              <p class="result-note">A contribuição do trabalhador é deduzida da base ordinária. A aplicação do limite aos subsídios e as regras de reporte e entrega à AGT têm pontos por esclarecer.</p>
+              <p class="result-note">O cálculo cobre remuneração mensal em dinheiro. A alimentação e o transporte são avaliados pelo limite de cada mês.</p>
+              <p class="result-note"><a href="https://github.com/proftug4/simulador_irt/blob/main/IRPS-2027.md">Fundamentação fiscal e questões pendentes</a></p>
+            </div>
+          </details>
         </div>
       </section>
     </main>
@@ -624,7 +633,7 @@
         setText('service-tax-label', taxName + ' retido (6,5%)');
         setText('service-nature', irps ? result.nature : 'Após retenção de IRT a 6,5%');
         setText('service-note', irps
-          ? 'Categoria B · art. 38.º, n.os 6–8, da Lei n.º 12/26. Para serviços sujeitos a retenção, pagos por entidade com contabilidade. Estimativa por pagamento ao cêntimo. A entrega à AGT segue os arts. 56.º e 58.º.'
+          ? 'Categoria B · art. 38.º, n.os 6–8, da Lei n.º 12/26. Para serviços sujeitos a retenção, pagos por entidade com contabilidade. Estimativa por pagamento ao cêntimo, com meio cêntimo por excesso. A precisão da guia de entrega à AGT continua por confirmar (arts. 56.º e 58.º).'
           : 'Grupos B e C do IRT sujeitos a retenção. Estimativa ao cêntimo por pagamento individual.');
         setText('service-net-2', fmt(result.net));
         setText('service-formula', `${fmt(result.gross)} × ${pct(serviceRate)}, arredondado ao cêntimo mais próximo = ${fmt(tax)} de ${taxName} retido.`);

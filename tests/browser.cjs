@@ -157,6 +157,12 @@ async function checkModes(page) {
 
   const now = await invoke(page, names[3], { base: 380000, meal: 45000, transport: 45000, other: 30000, deductions: 1200 });
   assert.equal(now.year, 2027);
+  assert.equal(now.gross, 500000);
+  assert.equal(now.inssBase, 500000);
+  assert.equal(now.workerInss, 15000);
+  assert.equal(now.taxable, 399000);
+  assert.equal(now.irps, 39840);
+  assert.equal(now.net, 443960);
   assert.equal(await page.locator('#tab-irps').getAttribute('aria-selected'), 'true');
   for (const id of ['base', 'gross', 'workerInss', 'irps', 'taxable', 'employerCost']) {
     await checkMoney(page, 'irps-result-' + id, now[id]);
@@ -171,6 +177,12 @@ async function checkModes(page) {
   await page.locator('#irps-deductions').fill('0');
   await checkMoney(page, 'irps-net', 2380628);
   await checkMoney(page, 'irps-result-irpsNormal', 581542.75);
+  await checkMoney(page, 'irps-result-workerInss', 91613.54);
+  await checkMoney(page, 'irps-result-taxable', 2962171);
+  await checkMoney(page, 'irps-result-irps', 581543);
+  await page.getByText('Convenções e limites da simulação', { exact: true }).click();
+  assert.ok(await page.locator('#irps-conventions').isVisible());
+  assert.match(await page.locator('#irps-conventions').textContent(), /por excesso ao kwanza/);
   const offer2027 = await invoke(page, names[4], { targetNet: 443960, meal: 45000, transport: 45000, other: 30000, deductions: 1200 });
   assert.equal(offer2027.net, 443960);
   assert.ok(offer2027.base <= 380000);
@@ -187,6 +199,7 @@ async function checkModes(page) {
   assert.equal(newService.gross, receipt.gross);
   assert.equal(newService.withholding, receipt.irt);
   assert.match(await page.locator('#service-nature').textContent(), /liberatória/);
+  assert.match(await page.locator('#service-note').textContent(), /meio cêntimo por excesso/);
   await page.locator('#service-direction').selectOption('gross');
   await page.locator('#service-amount').fill(String(receipt.gross));
   await checkMoney(page, 'service-net', receipt.net);
