@@ -54,7 +54,7 @@ async function load(browser, width, surface) {
     await page.route(url + '**', async route => {
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === '/') await route.fulfill({ path: join(root, 'index.html'), contentType: 'text/html; charset=utf-8' });
-      else if (['/payroll.js', '/irps.js'].includes(pathname)) await route.fulfill({ path: join(root, pathname), contentType: 'text/javascript; charset=utf-8' });
+      else if (['/math_core.js', '/payroll.js', '/irps.js'].includes(pathname)) await route.fulfill({ path: join(root, pathname), contentType: 'text/javascript; charset=utf-8' });
       else await route.abort();
     });
   }

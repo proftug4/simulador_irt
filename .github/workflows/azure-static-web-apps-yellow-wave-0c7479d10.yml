@@ -20,7 +20,7 @@ jobs:
       - name: Prepare static files
         run: |
           mkdir _site
-          cp index.html payroll.js irps.js _site/
+          cp index.html math_core.js payroll.js irps.js _site/
       - name: Get ID token
         uses: actions/github-script@v8
         id: idtoken

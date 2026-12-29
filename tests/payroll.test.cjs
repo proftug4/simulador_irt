@@ -5,7 +5,7 @@ const { execFileSync } = require('node:child_process');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(join(__dirname, '../payroll.js'), 'utf8');
+const source = ['math_core.js', 'payroll.js'].map(file => readFileSync(join(__dirname, '..', file), 'utf8')).join('\n');
 const engine = runInNewContext(source + '\npayroll2026;');
 const limits = [150000, 200000, 300000, 500000, 1000000, 1500000, 2000000, 2500000, 5000000, 10000000];
 
