@@ -1,3 +1,11 @@
+# Fase 2 — IRPS 2027
+
+- Criado o ramo `feature/irps-2027` a partir de `b7fdd3d`. GitHub Pages e Azure serviam os dois ficheiros da etiqueta `irt-2026-v1.0.1`, verificados byte a byte.
+- Consultado o texto definitivo da Lei n.º 12/26 e conferido visualmente o Anexo II na página 10329 do Diário da República. O motor de 2026 permanece na sua revisão de referência.
+- Motor separado concluído. Os sete testes de IRPS passaram com a referência Decimal independente, incluindo 12 960 combinações, os casos A e B, as fronteiras e a procura inversa. As regras e questões pendentes constam de [IRPS-2027.md](IRPS-2027.md).
+- Em curso: concluir os ensaios da interface, WebMCP e dos pacotes estáticos dos dois canais.
+- A produção e a integração na `main` aguardam aprovação.
+
 # Progresso da auditoria — IRT e INSS 2026
 
 ## Seguimento da retenção individual de serviços
