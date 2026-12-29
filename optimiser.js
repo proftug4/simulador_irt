@@ -122,12 +122,12 @@ const optimiser2027 = (() => {
     }));
   }
 
-  function plan(request) {
+  function plan(request, preview = false) {
     const q = record(request, ['mode', 'scenario', 'domain', 'reference', 'confirmed', 'minimum_pay',
       'preserve', 'fixed_gross', 'targets', 'cost', 'budget_year', 'fifth', 'refine', 'limits']);
     const { mode, scenario: s, domain, reference, confirmed, preserve = 'floor',
       targets = {}, limits = {}, refine, fifth, fixed_gross, budget_year, cost = 'cost_month' } = q;
-    check(['M1', 'M2', 'M3'].includes(mode) && confirmed === true, 'Modo ou pressupostos por confirmar.');
+    check(['M1', 'M2', 'M3'].includes(mode) && (preview || confirmed === true), 'Modo ou pressupostos por confirmar.');
     const rules = irps2027.profiles.R1;
     const minimum = q.minimum_pay === undefined ? rules.generalMinimumPay : integer(q.minimum_pay);
     check(minimum >= rules.generalMinimumPay, 'Regime de mínimo especial fora do âmbito.');
@@ -315,5 +315,11 @@ const optimiser2027 = (() => {
     while (!result.done) result = iterator.next();
     return result.value;
   }
-  return Object.freeze({ run, search, pareto, summary, deltas });
+  // Mesmo plano da pesquisa, sem iniciar avaliações de candidatos ou confirmar pressupostos.
+  function estimate(request) {
+    const { estimate, grid, budget, complete, refinement } = plan(request, true);
+    return { estimate, grid, budget, complete, refinement };
+  }
+
+  return Object.freeze({ run, search, pareto, summary, deltas, estimate, bounds, stepDefault });
 })();

@@ -181,3 +181,14 @@ test('Recusar domínio ambíguo, histórico, perfis alternativos ou limites inv�
     { scenario: { contract: 'new', prior_a: 0 } }, { limits: { evaluations: 50001 } }, { refine: { step: 0 } }])
     assert.throws(() => run(patch));
 });
+
+test('Estimativa prévia idêntica à grelha efectiva, sem autorizar a execução', () => {
+  const q = { ...basic, confirmed: false, domain: {
+    b: axis(10000000, 30000000, 100000), a: axis(0, 4300000, 100000), t: axis(0, 4300000, 100000) } };
+  assert.equal(opt.estimate(q).estimate, '389136');
+  assert.throws(() => opt.run(q));
+  assert.equal(opt.estimate({ ...q, mode: 'M1', fixed_gross: 30000000 }).estimate, '1936');
+  const preview = opt.estimate(basic);
+  assert.equal(preview.estimate, String(opt.run(basic).metadata.visits));
+  assert.equal(preview.complete, true);
+});

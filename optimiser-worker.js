@@ -26,7 +26,9 @@ self.onmessage = ({ data }) => {
   const { id, type } = data || {};
   try {
     if (!Number.isSafeInteger(id)) throw new Error('Identificador inválido.');
-    if (type === 'start' && !active) {
+    if (type === 'ping') {
+      postMessage({ id, type: 'ready' });
+    } else if (type === 'start' && !active) {
       saved = null;
       active = { id, start: performance.now(), iterator: optimiser2027.search(data.request), cancel: false };
       advance();
@@ -36,8 +38,19 @@ self.onmessage = ({ data }) => {
       const { group = 'frontier', offset = 0, size = 50 } = data;
       if (!['rows', 'best', 'frontier'].includes(group) || !Number.isSafeInteger(offset) || offset < 0 ||
           !Number.isInteger(size) || size < 1 || size > 200) throw new Error('Página inválida.');
-      const list = saved.result[group];
-      postMessage({ id, type, group, offset, total: list.length,
+      let list = saved.result[group];
+      const { order, peers, token } = data;
+      if (peers) {
+        const dimensions = saved.result.metadata.dimensions;
+        list = list.filter(row => dimensions.every(key => row[key] === peers[key]));
+      }
+      if (order) {
+        if (!['net_month', 'net_year', 'cost_month', 'cost_year', 'b', 'min_ordinary'].includes(order))
+          throw new Error('Ordenação inválida.');
+        const sign = order.startsWith('cost') ? 1 : -1;
+        list = [...list].sort((a, b) => sign * (a[order] - b[order]));
+      }
+      postMessage({ id, type, group, offset, token, total: list.length,
         rows: list.slice(offset, offset + size).map(saved.result.report) });
     } else if (type === 'clear' && saved?.id === id) {
       saved = null;
