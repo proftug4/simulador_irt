@@ -53,3 +53,13 @@
 1. Ler [AUDITORIA.md](AUDITORIA.md) e rever os resultados de produção antes de qualquer nova alteração.
 2. Executar `node --test tests/payroll.test.cjs`, com Python 3.12 disponível.
 3. Para repetir o ensaio de publicação, executar `IRT_TEST_URL=<endereço> node tests/browser.cjs` com Playwright e Chromium 156 ou posterior. Verificar que tanto o HTML como `payroll.js` correspondem aos ficheiros da revisão publicada.
+
+## Optimizador v0.3 — fase 1, critérios prévios
+
+Partida em `64e129f`, exclusivamente no ramo `feature/optimizador-remuneratorio-v03`.
+
+1. Cada motor executa isoladamente com aritmética e validação técnica genéricas. Regras congeladas por versão, data do facto, perfis nomeados, sem dependência fiscal cruzada. Comparação exterior.
+2. Contrato mensal em cêntimos inteiros com fracções exactas, erros explícitos e sinalização de líquido negativo. Conservar a API anterior em Kz e a identidade dos escalões.
+3. Igualdade exacta com a referência v0.3 nos 23 casos mensais anteriores, 21 novos, 15 fronteiras IRPS, seis casos IRT e dez limites IRT. Testar ambos os lados de cada escalão, exclusões, perfis, entradas inválidas e conservação de caixa e custo.
+4. Manter os 15 grupos antigos, propostas, serviços, seis contratos WebMCP, interface e execução HTTP nas duas raízes a 1280/390/320/280 px, incluindo ausência de WebMCP. Ensaiar a montagem Azure localmente.
+5. Sem cálculo anual, pesquisa, publicação ou integração. Rever alterações e validar CI do ramo. A integração GitHub recusou listar webhooks (403) na preparação.
