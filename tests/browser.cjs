@@ -11,11 +11,11 @@ const names = [
   'calculate_angola_service_withholding'
 ];
 
-async function checkMoney(page, id, value) {
-  const expected = await page.evaluate(amount =>
+async function checkMoney(page, id, value, precision = 2) {
+  const expected = await page.evaluate(({ amount, precision }) =>
     new Intl.NumberFormat('pt-AO', {
-      style: 'currency', currency: 'AOA', minimumFractionDigits: 2, maximumFractionDigits: 2
-    }).format(amount).replace('AOA', 'Kz'), value);
+      style: 'currency', currency: 'AOA', minimumFractionDigits: 2, maximumFractionDigits: precision
+    }).format(amount).replace('AOA', 'Kz'), { amount: value, precision });
   assert.ok((await page.locator('#' + id).textContent()).startsWith(expected), id + ' expected ' + expected);
 }
 
@@ -110,6 +110,10 @@ async function checkModes(page) {
   await checkLayout(page);
   await page.locator('#reset').click();
   await checkMoney(page, 'net', 0);
+  const fraction = await invoke(page, names[0], { base: 0.19, family: 0.01, vacation: 149999.82 });
+  assert.equal(fraction.taxableIncome, 150000.0005);
+  await checkMoney(page, 'taxable', fraction.taxableIncome, 4);
+  await checkMoney(page, 'irt', 12501);
 
   const offer = await invoke(page, names[1], { targetNet: 150000 });
   assert.deepEqual(offer, {
@@ -147,7 +151,7 @@ async function main() {
     args: ['--enable-features=WebMCP,WebMCPTesting']
   });
   try {
-    for (const [width, surface] of [[1280, 'native'], [390, 'document'], [320, 'navigator'], [280, 'document']]) {
+    for (const [width, surface] of [[1280, 'native'], [390, 'native'], [320, 'navigator'], [280, 'document']]) {
       const { page, errors } = await load(browser, width, surface);
       await checkModes(page);
       assert.deepEqual(errors, []);

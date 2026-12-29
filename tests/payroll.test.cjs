@@ -34,6 +34,10 @@ test('Anexo I completo, limites ±0,01 e saltos de IRT', () => {
   assert.equal(engine.calculate({ vacation: 150000.01 }).irt, 12501);
   assert.equal(engine.calculate({ vacation: 200000 }).irt, 20500);
   assert.equal(engine.calculate({ vacation: 200000.01 }).irt, 31251);
+  const fraction = { base: 0.19, family: 0.01, vacation: 149999.82 };
+  checkPayroll(fraction, oracle({ payroll: [fraction] }).payroll[0]);
+  assert.equal(engine.calculate(fraction).taxable, 150000.0005);
+  assert.equal(engine.calculate(fraction).irt, 12501);
 });
 
 test('Incidência isolada dos componentes, INSS a meio cêntimo e limite do abono', () => {

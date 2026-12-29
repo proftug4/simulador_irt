@@ -229,7 +229,7 @@
             </details>
             <details>
               <summary>Tabela de IRT 2026</summary>
-              <div class="table-wrap">
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Escalões e taxas de IRT de 2026">
                 <table>
                   <thead><tr><th>Matéria colectável</th><th>Parcela fixa</th><th>Taxa</th><th>Excesso de</th></tr></thead>
                   <tbody id="tax-table"></tbody>
@@ -359,9 +359,11 @@
       const form = document.getElementById('salary-form');
       const status = document.getElementById('status');
       const errorBox = document.getElementById('error-box');
-      const money = new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const currency = { style: 'currency', currency: 'AOA', minimumFractionDigits: 2 };
+      const money = new Intl.NumberFormat('pt-AO', { ...currency, maximumFractionDigits: 2 });
+      const taxBaseMoney = new Intl.NumberFormat('pt-AO', { ...currency, maximumFractionDigits: 4 });
       const pct = value => `${(value * 100).toLocaleString('pt-AO', { maximumFractionDigits: 1 })}%`;
-      const fmt = value => money.format(Number.isFinite(value) ? value : 0).replace('AOA', 'Kz');
+      const fmt = (value, formatter = money) => formatter.format(value).replace('AOA', 'Kz');
 
       function readAmount(id) {
         const field = document.getElementById(id);
@@ -417,7 +419,7 @@
         setText('inv-base-result', fmt(result.base));
         setText('inv-worker-inss', `${fmt(result.workerInss)} (${pct(result.workerRate)})`);
         setText('inv-irt', fmt(result.irt));
-        setText('inv-taxable', fmt(result.taxable));
+        setText('inv-taxable', fmt(result.taxable, taxBaseMoney));
         setText('inv-employer-inss', fmt(result.employerInss));
         setText('inv-employer-cost', fmt(result.employerCost));
         const difference = (Math.round(result.net * 100) - Math.round(targetNet * 100)) / 100;
@@ -464,16 +466,16 @@
         setText('gross', fmt(result.gross));
         setText('inss-worker', `${fmt(result.workerInss)} (${pct(result.workerRate)})`);
         setText('irt', fmt(result.irt));
-        setText('taxable', fmt(result.taxable));
+        setText('taxable', fmt(result.taxable, taxBaseMoney));
         setText('inss-employer', fmt(result.employerInss));
         setText('employer-cost', fmt(result.employerCost));
         setText('inss-base', fmt(result.inssBase));
-        setText('tax-before-inss', fmt(result.taxBeforeInss));
+        setText('tax-before-inss', fmt(result.taxBeforeInss, taxBaseMoney));
         setText('inss-deduction', `− ${fmt(result.workerInss)}`);
         setText('bracket', bracketLabel(result.bracket));
         setText('formula', result.bracket.rate === 0
           ? 'Sem IRT: matéria colectável até 150 000 Kz.'
-          : `${fmt(result.bracket.fixed)} + (${fmt(result.taxable)} − ${fmt(result.bracket.excess)}) × ${pct(result.bracket.rate / 10000)} → ${fmt(result.irt)} (por excesso ao Kwanza)`);
+          : `${fmt(result.bracket.fixed)} + (${fmt(result.taxable, taxBaseMoney)} − ${fmt(result.bracket.excess)}) × ${pct(result.bracket.rate / 10000)} → ${fmt(result.irt)} (por excesso ao Kwanza)`);
         document.querySelectorAll('#tax-table tr').forEach((row, index) => row.classList.toggle('current', RULES.brackets[index] === result.bracket));
       }
 
