@@ -99,3 +99,51 @@ test('Identidades, fracções e limites técnicos dos dois regimes', () => {
   assert.equal(row.taxable.denominator, 20);
   assert.equal(row.irt, 1250100);
 });
+
+test('Incidência por rubrica e parcela contributiva independente da exclusão fiscal', () => {
+  for (const profile of Object.keys(irps.profiles)) {
+    const row = irps.monthly({ profile, b: 10000, a: 100, t: 200, o: 400, f: 800, n: 1600,
+      p: 3200, excluded_p_contrib: 1200, excluded_p_fiscal: 3000 });
+    assert.equal(row.bi, 14300);
+    assert.equal(row.ss, 429);
+    assert.equal(row.emp, 1144);
+  }
+  const row = irps.calculate({ base: 100, family: 15, vacation: 50, christmas: 20, socialBenefits: 30 });
+  assert.equal(row.inssBase, 120);
+});
+
+// Substituições confinadas à cópia em memória do teste, sem API de configuração fiscal.
+function syntheticEngine(before, after) {
+  const original = source('irps.js');
+  const modified = original.replace(before, after);
+  assert.notEqual(modified, original);
+  return runInNewContext(core + '\n' + modified + '\nirps2027');
+}
+
+test('O perfil governa a incidência e os dois cortes do inverso', () => {
+  const changed = syntheticEngine("'christmas', 'socialBalance'", "'vacation', 'socialBalance'");
+  assert.equal(changed.monthly({ b: 10000, f: 150, n: 900 }).bi, 10150);
+  const engine = syntheticEngine('bonusThreshold: 10000', 'bonusThreshold: 7500');
+  for (const field of ['vacation', 'christmas']) {
+    const input = { [field]: 10.01 };
+    const before = engine.calculate({ ...input, base: 13.34 });
+    const at = engine.calculate({ ...input, base: 13.35 });
+    assert.equal(before.autonomousBase, 0);
+    assert.equal(at.autonomousBase, 10.01);
+    assert.ok(at.net < before.net);
+    for (const targetNet of [before.net, (Math.round(before.net * 100) + 1) / 100]) {
+      let cents = 0;
+      while (cents < 1600 && engine.calculate({ ...input, base: cents / 100 }).net < targetNet) cents++;
+      assert.ok(cents < 1600);
+      assert.equal(engine.solveInverse({ ...input, targetNet }).base, cents / 100);
+    }
+  }
+});
+
+test('O inverso recusa alterações incompatíveis com a prova dos 200 cêntimos', () => {
+  for (const [key, replacement] of [['normal: 300', 'normal: 4000'], ['totalRound: [100', 'totalRound: [200'],
+    ['bonusThreshold: 10000', 'bonusThreshold: 0'], ['56000, 1900', '56001, 1900']]) {
+    const engine = syntheticEngine(key, replacement);
+    assert.throws(() => engine.solveInverse({ targetNet: 1 }), /hipóteses/);
+  }
+});

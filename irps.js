@@ -19,6 +19,8 @@ const irps2027 = (() => {
   const R1 = {
     version: 'IRPS-2027-12/26-v0.3', start: '2027-01-01', end: '2027-12-31', brackets,
     mealMonth: 4300000, transportMonth: 4300000, mealYear: 51600000, transportYear: 51600000,
+    // Férias e abono ficam fora. Nas prestações sociais só entra o saldo não excluído.
+    contributory: ['base', 'meal', 'transport', 'other', 'christmas', 'socialBalance'],
     workerRates: { normal: 300, retired: 800 }, employerRate: 800, autonomousRate: 1000,
     serviceRate: 650, serviceRound: [1, 'half_up'],
     bonusThreshold: 10000, legalBonusMin: 5000, defaultBonus: 5000,
@@ -50,9 +52,11 @@ const irps2027 = (() => {
   function calculateCents(base, values, r = R1) {
     const { meal, transport, other, vacation, christmas, family, familyLimit, socialBenefits,
       deductions, status, exemption, priorA = 0, priorT = 0, fiscal = socialBenefits,
-      contributory = socialBenefits } = values;
+      excludedContribution = socialBenefits } = values;
     const gross = base + meal + transport + other + vacation + christmas + family + socialBenefits;
-    const inssBase = gross - vacation - family - contributory;
+    const components = { base, meal, transport, other, vacation, christmas, family,
+      socialBalance: socialBenefits - excludedContribution };
+    const inssBase = r.contributory.reduce((sum, key) => sum + components[key], 0);
     const workerRate = r.workerRates[status];
     const contribution = value => quantize(value * workerRate, SCALE, r.workerRound);
     const workerInss = contribution(inssBase);
@@ -100,12 +104,12 @@ const irps2027 = (() => {
     const { fact_date = r.start } = input;
     mathCore.dateInRange(fact_date, r.start, r.end);
     if (typeof status !== 'string' || !Object.hasOwn(r.workerRates, status)) throw new RangeError('Situação contributiva inválida.');
-    const { excluded_p_fiscal: fiscal, excluded_p_contrib: contributory, ...amounts } = v;
+    const { excluded_p_fiscal: fiscal, excluded_p_contrib: excludedContribution, ...amounts } = v;
     const { b, a, t, o, f, n, d, p, prior_a, prior_t } = amounts;
     if (prior_a > r.mealYear || prior_t > r.transportYear) throw new RangeError('Acumulado inválido.');
-    if (Math.max(fiscal, contributory) > p) throw new RangeError('Exclusão superior à prestação.');
+    if (Math.max(fiscal, excludedContribution) > p) throw new RangeError('Exclusão superior à prestação.');
     const row = calculateCents(b, { meal: a, transport: t, other: o, vacation: f, christmas: n,
-      deductions: d, socialBenefits: p, fiscal, contributory, priorA: prior_a, priorT: prior_t,
+      deductions: d, socialBenefits: p, fiscal, excludedContribution, priorA: prior_a, priorT: prior_t,
       family: 0, familyLimit: 0, exemption: 'ordinary', status }, r);
     if (typeof allow_exceptional !== 'boolean' || (row.exceptional && !allow_exceptional))
       throw new RangeError('É necessária indicação expressa de cenário excepcional.');
@@ -139,11 +143,37 @@ const irps2027 = (() => {
     return display(base, values, calculateCents(base, values));
   }
 
+  function inverseCuts(values, span) {
+    const r = R1;
+    // Entre cortes a base autónoma é constante e a tabela é contínua.
+    // Em 200 cêntimos a SS cresce no máximo 16 e o líquido antes do
+    // arredondamento fiscal ganha pelo menos 184 × 70% = 128,8 cêntimos.
+    const rate = r.workerRates[values.status];
+    const afterSS = span - Math.ceil(span * rate / SCALE);
+    const maxRate = Math.max(...r.brackets.map(row => row.rate));
+    const continuous = r.brackets.every((row, i) => {
+      if (!i) return row.min === 0 && row.fixed === 0;
+      const prev = r.brackets[i - 1];
+      return prev.max === row.min &&
+        (row.fixed - prev.fixed) * SCALE === (row.min - prev.min) * prev.rate;
+    });
+    if (!continuous || r.operation !== 'combined' || r.excessPolicy !== 'all_ordinary' ||
+        r.christmasAllocation !== 'ordinary' || r.workerRound[0] !== 1 || r.workerRound[1] !== 'half_up' ||
+        r.totalRound[1] !== 'ceil' || afterSS * (SCALE - maxRate) < r.totalRound[0] * SCALE ||
+        !Number.isSafeInteger(r.bonusThreshold) || r.bonusThreshold <= 0 ||
+        !Number.isSafeInteger(MAX_CENTS * r.bonusThreshold)) {
+      throw new RangeError('Perfil fora das hipóteses validadas para a procura inversa.');
+    }
+    // Primeiro B inteiro com floor(B × limiar / escala) >= gratificação.
+    const cut = amount => Math.min(MAX_CENTS + 1, quantize(amount * SCALE, r.bonusThreshold, [1, 'ceil']));
+    return [...new Set([0, cut(values.vacation), cut(values.christmas), MAX_CENTS + 1])].sort((a, b) => a - b);
+  }
+
   function solveInverse(input) {
     const values = parse(input);
     const target = toCents(input.targetNet, 'O líquido pretendido');
-    // A passagem de cada subsídio à taxa autónoma pode alterar o líquido abruptamente.
-    const cuts = [...new Set([0, values.vacation, values.christmas, MAX_CENTS + 1])].sort((a, b) => a - b);
+    const span = 200;
+    const cuts = inverseCuts(values, span);
     for (let i = 1; i < cuts.length; i += 1) {
       let low = cuts[i - 1];
       let high = cuts[i];
@@ -154,12 +184,9 @@ const irps2027 = (() => {
         if ((row.netBeforeTax - target) * SCALE >= row.rawTax) high = mid;
         else low = mid + 1;
       }
-      for (let base = low; base < cuts[i]; base += 1) {
+      for (let base = low; base < cuts[i] && base <= low + span; base += 1) {
         const row = calculateCents(base, values);
         if (row.net >= target) return display(base, values, row);
-        // A diferença de arredondamento é inferior a 1 Kz. Mesmo à taxa máxima,
-        // um avanço de 2 Kz no bruto absorve essa diferença dentro do intervalo.
-        if (base - low >= 200) break;
       }
     }
     throw new RangeError('Nenhum vencimento base no intervalo suportado atinge o líquido pretendido.');
