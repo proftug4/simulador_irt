@@ -232,3 +232,35 @@ Retoma após aceitação da fase 3. A futura interface deverá apresentar a refe
 - Estimar antes de executar, expor limites e alcance, permitir cancelamento, conservar paridades, paginar e comparar os indicadores. Descartar respostas obsoletas. Nunca inferir inviabilidade de uma amostra.
 - Chromium nas duas raízes HTTP locais a 1280/390/320/280 px, teclado, sem WebMCP e sem rede após carregamento. Regressões completas e CI no ramo. Documentar limitações e reversão sem executar publicação.
 - Errata da v0.3 já confirmada na fase 3. A pequena grelha tem 18 combinações, 17 admissíveis. Originais intactos.
+
+### Fase 4 — integração e verificação local
+
+Entrada directa em `optimizador.html` por HTTP(S), com CSS, JS e Worker relativos à página. O simulador, os seis contratos e os cálculos fiscais ficaram intactos nesta fase. A montagem Azure acrescenta à cópia os três ficheiros da interface, annual.js, optimiser.js e optimiser-worker.js. Gatilhos intactos.
+
+A estimativa reutiliza o plano do motor sem dispensar a confirmação na execução. Em M1 conta pares antes de derivar o base. Em M2/M3 conta posições iniciais. Não prevê o número exacto de avaliações após filtros, refinamento ou interrupção. O exemplo focalizado repõe dados sintéticos mediante acção explícita. A referência e a proposta usam o mesmo calendário e percentagens. Os pisos declarados são independentes. Perfis alternativos, excesso excepcional, redução contrafactual e histórico mensal só na comparação. R1 continua condicional.
+
+O Worker confirma o carregamento local, conserva as linhas em memória e devolve páginas de seis, com ordenação e agrupamento por igualdade nas dimensões seleccionadas. Identificadores de execução e de página descartam respostas ultrapassadas. Alterar o cenário invalida resultados e confirmação. Sem exportação, persistência ou pedidos externos. O funcionamento sem rede exige manter a página já carregada aberta. Uma nova navegação requer os recursos estáticos. As entradas monetárias usam o limite técnico de mathCore.cents também para montantes anuais.
+
+Ensaios em Linux, Node 24.22.3, Chromium 156.0.8078.79, por HTTP local, árvore Azure construída pela lista do workflow e cópia sob /simulador_irt/ com recursos relativos. Sem publicação. Tempos indicativos, sem extrapolação para telefones físicos ou outros navegadores.
+
+- Sintaxe de JS/CJS e 40/40 testes Node em 12,66 s. Referência externa original, 16 045 campos mensais e de fronteira, 38 cenários anuais com 456 linhas (14 136 campos mensais e 1 216 de resumo), 26 966 campos do optimizador, incluindo os 90 candidatos. Sem divergência numérica.
+- Em cada árvore, simulador e seis contratos, com variantes e ausência de WebMCP (11,51/11,52 s), anual (3,31/3,41 s) e Worker (3,76/4,14 s). Piloto do Worker em 1,27/1,32 s. Cancelamento com 64 avaliações, resposta em 5/8,9 ms.
+- Interface, 28,98/28,22 s para os quatro formatos por árvore. A 1280, 390, 320 e 280 px, teclado, três modos, paginação e ordenação, edição, largura e detalhe mensal, sem WebMCP. Contexto sem rede após preparação, sem pedidos posteriores, erros de consola, cookies ou dados em localStorage/sessionStorage. A 1280 e 320 px também se testaram erros de precisão e domínio, omissões, direitos e reestruturação, calendário coincidente, comparação isolada, IRT, parciais por limite e cancelamento, respostas obsoletas, filtro de equivalência, ausência em grelha e certificação em domínio unitário.
+- M2 normal de 250 000 Kz, 389 136 posições iniciais no domínio amplo, aviso antes de executar. Exemplo focalizado de 496 posições, 358 admissíveis, 26 na fronteira, seis melhores observadas. A primeira com B 175 000 e A/T 43 000 cada dá líquido 250 422, custo 281 880 e líquido anual 3 160 359 Kz. M3 no mesmo domínio, orçamento de 4 200 000, líquido anual 3 426 984 e custo 3 914 560 Kz.
+- M1 piloto, alimentação sem Julho, transporte 12 meses, Natal 75%, refinamento, 3 142 avaliações e 170 na fronteira. Líquido normal 282 200, mínimo ordinário 240 283, líquido anual 3 581 188 e custo anual 4 121 900 Kz. Contrato existente com base exacto e reestruturação confirmada, referência dominada e líquido anual observado de 3 568 317 Kz. Nenhuma destas amostras certifica um óptimo global.
+
+Reprodução com Playwright instalado, duas árvores estáticas em servidores de ensaio locais e variável REF a apontar para o JSON original externo. Capturas facultativas de exemplos sintéticos via IRT_SCREENSHOTS fora da árvore Git.
+
+```sh
+set -e
+for f in *.js tests/*.cjs; do node --check "$f"; done
+node --test tests/*.test.cjs
+for f in reference-v03 annual-reference-v03 optimiser-reference-v03; do node "tests/$f.cjs" "$REF"; done
+export IRT_CHROMIUM=/usr/bin/chromium
+for IRT_TEST_URL in http://127.0.0.1:31910/ http://127.0.0.1:31911/simulador_irt/; do
+  export IRT_TEST_URL
+  for f in browser annual-browser optimiser-browser optimizador-browser; do node "tests/$f.cjs"; done
+done
+```
+
+Reversão futura, apenas após autorização. Guardar o artefacto e SHA efectivos antes de publicar. Para retirar só a fase 4, restaurar a lista de cópia, optimiser.js e optimiser-worker.js de 6c2228f, retirar optimizador.html, optimizador.css e optimizador.js da árvore servida e reconstruir em directório vazio. Para reversão integral, repor atomicamente todo o artefacto anterior e a configuração correspondente (origem actual 64e129f), incluindo index.html e motores anteriores, sem deixar dependências novas órfãs. Preservar versões históricas, etiquetas e mecanismos de publicação. Repetir ensaios das duas raízes e seis contratos. Nada disto foi executado. Aguarda revisão independente da coordenação.
