@@ -173,3 +173,54 @@ IRT_TEST_URL=http://127.0.0.1:31889/simulador_irt/ node tests/annual-browser.cjs
 - Enumerar a grelha inicial (passo predefinido 1 000 Kz, extremos explícitos). Em M1 cada par A/T determina um único B a conferir na malha. Sem hipótese de monotonicidade. Refinar deterministicamente extremos e representantes da fronteira enunciada, conservando a união. Comparar custos e líquidos mensais e anuais, com quinto objectivo facultativo, paridades e deltas exactos.
 - Certificar óptimo ou inviabilidade ao cêntimo apenas com cobertura integral verificável pelos limites e pelo passo. Distinguir grelha completa, amostra refinada, interrupção e limite técnico. Uma grelha vazia não prova inviabilidade no intervalo. Medir estimativa, visitas, avaliações, duração, memória e cancelamento num Worker.
 - Conferir todos os exemplos da referência externa, os 90 históricos, 17 admissíveis da grelha pequena, fronteiras 4D/5D, todos os empates e piloto 1 936/3 142/170. Testar por enumeração independente os três modos em domínios pequenos, saltos, restrições, limites e cancelamento. Repetir regressões, conferir CI do ramo e main intacta. Sem interface, publicação ou integração.
+
+### Fase 3 — contrato e garantias
+
+Carregar math_core, irps, annual e optimiser (scripts clássicos .js). A API síncrona `optimiser2027.run(request)` serve para ensaios e domínios pequenos. A futura interface deverá usar `optimiser-worker.js`. Exemplo de pedido sintético em cêntimos, com valores confirmados pelo chamador.
+
+```js
+const request = {
+  mode: 'M1', confirmed: true, fixed_gross: 30000000,
+  reference: { b: 30000000 },
+  scenario: { contract: 'new', meal_calendar: [1,2,3,4,5,6,8,9,10,11,12], pn_bp: 7500 },
+  domain: { b: { min: 21400000, max: 30000000 },
+            a: { min: 0, max: 4300000 }, t: { min: 0, max: 4300000 } },
+  refine: {}
+};
+const result = optimiser2027.run(request);
+const reports = result.best.map(result.report);
+```
+
+- Confirmar explicitamente substância, classificação e pressupostos do cenário. `scenario` usa o contrato anual regular, novo ou existente, com perfil R1 provisório. A referência B/A/T/O pode ficar fora da grelha ou falhar uma garantia. Em contrato existente tem de coincidir com as quatro rubricas originais. O complemento O da referência pode diferir do valor fixo da proposta. Os direitos são verificados pelo anual. Apenas RightsError indica uma composição excluída por direitos. Os demais erros propagam-se. `preserve` admite floor ou exact, exigindo no segundo caso intervalo de B reduzido ao base original.
+- Declarar min e max por eixo. Para um base prudencial usar o mínimo geral do perfil como mínimo de B. É possível indicar outro piso de B. O motor exige em cada mês bruto ordinário sem gratificações pelo menos igual a `minimum_pay`, por omissão o mínimo geral do perfil. Não admite regimes especiais abaixo desse mínimo. Exclui da pesquisa domínios com A/T acima dos limites de exclusão mensais por prudência quanto aos acumulados. Continua possível comparar prestações superiores. Esta restrição de âmbito não constitui um tecto de pagamento.
+- O máximo regular do cenário e o limiar de incidência autónoma são parâmetros distintos do perfil. Não se alteraram os seus valores. Os calendários, percentagens, O e estatuto são fixados uma vez por `annual2027.prepare`. Cada composição usa o cálculo anual integral. Só se conservam os resumos monetários. Não se duplicam fórmulas fiscais.
+- M1 exige `fixed_gross`. M2 exige pelo menos uma garantia em `targets` e aceita `cost` igual a cost_month (por omissão) ou cost_year. M3 exige `budget_year`. As garantias net_month, min_ordinary, min_effective e net_year são cumulativas e inclusivas em todos os modos. A folga é a diferença para cada alvo. O saldo de M3 subtrai o custo anual ao orçamento. Nunca se arredonda um alvo para a grelha.
+- A fronteira maximiza net_month e net_year, minimiza cost_month e cost_year. O parâmetro `fifth` acrescenta a maximização de b ou min_ordinary. Um vector só domina outro com melhoria estrita em pelo menos uma dimensão e nenhuma perda. Na inserção incremental, por transitividade, um ponto dominado não pode dominar nenhum ponto actual da fronteira. Conservam-se todos os equivalentes e todos os empates escalares, mesmo dominados. A contagem de vectores iguais refere-se à fronteira. `report(row)` indica admissibilidade R1 condicional, composição, custos, rendimentos, contribuições, imposto, paridade, folgas e diferenças absolutas e percentuais exactas (null se a referência for zero). `referenceDominated` só compara com os candidatos encontrados.
+- Cada eixo aceita step e anchor, predefinidos em 1 000 Kz e mínimo do eixo. Incluem-se os dois extremos globais, mesmo fora da malha. A contagem inicial usa BigInt e sai como cadeia decimal. M1 visita pares A/T, reconstrói o único B possível e verifica limites, âncora e passo, incluindo o raio local no refinamento. Os outros modos percorrem o produto cartesiano. Não se pressupõe monotonicidade do líquido. Um conjunto de triplos elimina reavaliações.
+- `refine` facultativo selecciona por ordem os extremos da fronteira inicial e representantes ordenados por custo anual, líquido anual, B, A e T. Valores predefinidos de centres, radius e step iguais a 8, 1 000 Kz e 100 Kz. Até 64 centros. A união conserva os resultados iniciais. Sem fronteira inicial não há centros. Uma malha vazia pode justificar outro passo.
+- `metadata.coverage` é cent apenas se a cardinalidade de cada eixo coincide com todos os cêntimos do intervalo inclusivo e a enumeração termina. Nestas condições o produto é completo, ou em M1 cada par teve o seu único B conferido. Só então se permitem certified e optimal/infeasible, condicionados ao domínio declarado e a R1. grid indica cobertura da grelha com extremos, sample a união refinada e partial um prefixo concluído. Nestes casos best_observed/none_observed descrevem só esse conjunto. A fronteira é exacta nele, sem certificado global nem estimativa do desvio. initialComplete distingue um refinamento interrompido de uma grelha interrompida.
+- `limits` pode baixar os tectos de visits (500 000 posições, incluindo repetições e B fora da grelha), evaluations (50 000 composições distintas, excluída a referência) e comparisons (10 milhões entre vectores). Reserva-se margem para uma inserção completa antes de iniciar a avaliação. A paragem pode ser conservadora. `stop` indica o recurso ou cancelled. `search` suspende a cada 32 visitas, permitindo terminar com next(true). Os limites são de trabalho e número de registos, sem garantia de tempo ou de memória em bytes.
+- Worker com identificador inteiro id e mensagens start com request, cancel, page com group (rows, best, frontier), offset e size até 200 e clear. Devolve progress, done com metadata e duração em ms, page com relatórios, cleared ou error. Um pedido activo por Worker. A nova pesquisa substitui o resultado anterior. Não enviar dados para serviços externos nem reter histórico.
+
+### Fase 3 — resultados e reprodução
+
+- Node 24.22.3 em Linux, 39/39 em 15,574 s, incluindo 2026/2027, anual, enumeração independente dos três modos e dos custos, alvos, degraus de imposto, limites, direitos, âncoras, paridades, dominância por pares e cancelamento. A referência mensal conferiu 16 045 campos e dez parcelas fixas (0,180 s). A anual conferiu os 38 cenários, 456 linhas, 14 136 campos mensais e 1 216 de resumo (0,188 s).
+- Referência de optimização original em 2,203 s, 26 966 verificações escalares. Confirmados os valores e deltas históricos dos 87 + 3 casos, com 87 + 1 pontos não dominados nos respectivos conjuntos. O caso histórico acima do limite foi reavaliado como comparação. Confirmados existing_example, T9, tie_month, mixed_same_sum, small_complete, refinement_pilot, conjuntos, empates e relatórios. A descrição de 27 pontos da grelha pequena diverge dos limites executáveis. São dois valores de B por três de A e três de T, ou seja, 18 combinações e 17 admissíveis. Fronteiras com 9 e 17 pontos. Empates M1, M2 mensal, M2 anual e M3 respectivamente 2, 3, 2 e 3.
+- Piloto em Node em 1,834 s. O processo completo da comparação externa atingiu RSS máximo de 69 764 KiB, incluindo JSON, VM e ensaios. 1 936 composições iniciais e 44 pontos de fronteira. Oito centros, 3 564 visitas, 3 142 avaliações distintas, 67 864 comparações de vectores e 170 pontos na união refinada. Na primeira execução de desenvolvimento faltava aplicar o raio também ao B reconstruído. Após a correcção não restaram discrepâncias numéricas. Melhor líquido normal observado de 282 200 Kz com B de 214 000 e A e T de 43 000 Kz cada. Líquido anual de 3 581 188 Kz e custo anual de 4 121 900 Kz. Estatuto sample, sem certificado ao cêntimo.
+- Chromium 156.0.8078.79, Worker em 1,473 s no ensaio final e 170 pontos lidos em duas páginas. No segundo pedido, cancelamento após progresso, resposta em 23,5 ms com 64 resultados parciais. O temporizador do documento continuou activo. HTTP anterior aprovado em ambas as raízes (15,756 e 15,572 s), quatro larguras e seis contratos WebMCP. Módulo anual isolado e integrado aprovado (4,027 s).
+- Ensaio de esforço Node em M2, alvo 0, contrato novo, B de 100 000 a 150 000 Kz por Kz, A/T/O nulos, referência B de 100 000 Kz. Em 50 001 posições previstas, a fronteira cresceu até 4 472 pontos em 4 472 avaliações e 9 997 156 comparações. Interrupção conservadora em 3,380 s, RSS máximo do processo 60 468 KiB. Resultado partial, sem certificado. O custo da fronteira pode ser quadrático. Os tempos medidos dependem do equipamento e da concorrência. Sem testes em dispositivo móvel físico.
+
+Repetir os comandos da fase 2 e os seguintes. REF contém os JSON originais fora da árvore Git. O ensaio do Worker precisa apenas de uma pasta temporária local com os scripts. Executar o último comando noutro terminal, com IRT_CHROMIUM definido.
+
+```sh
+node tests/optimiser-reference-v03.cjs "$REF/results_v03.json"
+site=$(mktemp -d)
+cp math_core.js irps.js annual.js optimiser.js optimiser-worker.js "$site/"
+python3 -m http.server 31907 --bind 127.0.0.1 --directory "$site"
+```
+
+```sh
+IRT_TEST_URL=http://127.0.0.1:31907/ node tests/optimiser-browser.cjs
+```
+
+Retoma após aceitação da fase 3. A futura interface deverá apresentar a referência mesmo dominada, garantias e limites, permitir cancelar, paginar e obter o detalhe anual apenas a pedido. Não se iniciou a fase 4 nem se alteraram o HTML, a montagem Azure ou os gatilhos.
