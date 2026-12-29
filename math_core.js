@@ -80,7 +80,13 @@ const mathCore = (() => {
   function fields(input, keys, optional) {
     if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.hasOwn(input, keys[0]))
       throw new TypeError('Dados incompletos.');
+    // Não aceitar opções herdadas, acessores nem campos omitidos por serialização.
+    for (const key of optional) {
+      if (key in input && !Object.hasOwn(input, key)) throw new TypeError('Opção herdada.');
+    }
     for (const key of Reflect.ownKeys(input)) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) throw new TypeError('Campo inválido.');
       if ((!keys.includes(key) && !optional.includes(key)) || input[key] === undefined)
         throw new TypeError('Campo desconhecido ou indefinido.');
     }

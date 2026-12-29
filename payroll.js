@@ -54,7 +54,7 @@ const payroll2026 = (() => {
     const { base, meal, transport, other, vacation, family, deductions } = values;
     const inssBase = rules.contributory.reduce((sum, key) => sum + (values[key] ?? 0), 0);
     const bonuses = rules.ordinaryBonuses.reduce((sum, key) => sum + (values[key] ?? 0), 0);
-    const gross = inssBase + vacation + family;
+    const gross = base + meal + transport + other + vacation + (values.christmas ?? 0) + family;
     const workerInss = quantize(inssBase * workerRate, RATE_SCALE, rules.workerRound);
     const employerInss = quantize(inssBase * rules.employerRate, RATE_SCALE, rules.employerRound);
     const taxableMeal = Math.max(0, meal - rules.mealExemption * CENTS);
@@ -93,9 +93,10 @@ const payroll2026 = (() => {
   function monthly(input) {
     const { b, a, t, o, f, n, d, family } = mathCore.fields(input,
       ['b', 'a', 't', 'o', 'f', 'n', 'd', 'family'], ['status', 'profile', 'fact_date']);
-    const { profile = 'IRT2026_R1', status = 'normal', fact_date = RULES.start } = input;
+    const { profile = 'IRT2026_R1', status = 'normal' } = input;
     if (typeof profile !== 'string' || !Object.hasOwn(profiles, profile)) throw new RangeError('Perfil IRT inválido.');
     const r = profiles[profile];
+    const { fact_date = r.start } = input;
     mathCore.dateInRange(fact_date, r.start, r.end);
     const row = calculateCents({ base: b, meal: a, transport: t, other: o, vacation: f, christmas: n,
       deductions: d, family }, workerRateFor(status, r), r);

@@ -94,9 +94,10 @@ const irps2027 = (() => {
   function monthly(input) {
     const v = mathCore.fields(input, ['b', 'a', 't', 'o', 'f', 'n', 'd', 'p', 'prior_a', 'prior_t',
       'excluded_p_fiscal', 'excluded_p_contrib'], ['status', 'profile', 'fact_date', 'allow_exceptional']);
-    const { status = 'normal', profile = 'R1', fact_date = R1.start, allow_exceptional = false } = input;
+    const { status = 'normal', profile = 'R1', allow_exceptional = false } = input;
     if (typeof profile !== 'string' || !Object.hasOwn(profiles, profile)) throw new RangeError('Perfil inválido.');
     const r = profiles[profile];
+    const { fact_date = r.start } = input;
     mathCore.dateInRange(fact_date, r.start, r.end);
     if (typeof status !== 'string' || !Object.hasOwn(r.workerRates, status)) throw new RangeError('Situação contributiva inválida.');
     const { excluded_p_fiscal: fiscal, excluded_p_contrib: contributory, ...amounts } = v;
