@@ -6,7 +6,9 @@
 - No ramo `correcao-retencao-servicos-2026`, a simulação individual passa a arredondar ao cêntimo mais próximo, com meio cêntimo por excesso. O inverso encontra o primeiro bruto em cêntimos que atinge o líquido. O exemplo confirma os cêntimos neste caso. O tratamento de empates e o apuramento no documento de liquidação continuam por confirmar com a AGT.
 - O teste falhou na versão consolidada com retenção de 2 086,00 Kz e passou com a correcção. A [fixture de regressão](tests/fixtures/agt-service-withholding-2026.json) contém só moeda, taxa e montantes. A fundamentação legal e as diferenças entre factura-recibo, liquidação e entrega constam de [AUDITORIA.md](AUDITORIA.md).
 - Passaram os oito grupos de testes Node/Python, incluindo 28 800 combinações salariais, e a suite Chromium a 1280, 390, 320 e 280 px. A factura anonimizada foi verificada nos dois sentidos e através da interface e do WebMCP.
-- A publicação da versão etiquetada é o ponto de partida deste seguimento. A correcção permanece no ramo de trabalho.
+- O ramo `correcao-retencao-servicos-2026` foi integrado na `main` pelo commit `78856d076e12ede75df1f49f123ec7f48c0bc8ef` e recebeu a etiqueta anotada `irt-2026-v1.0.1`. A etiqueta `irt-2026-v1.0.0` continua no commit `8e90db954c9e8a6f25235e37ecd3100a95db3d1b` e serve de referência para a versão anterior.
+
+- A versão `irt-2026-v1.0.1` foi publicada nos dois endereços públicos. O HTML e o motor servidos coincidiram byte a byte com a etiqueta. A suite Chromium passou directamente em ambos os endereços, com a factura-recibo nos dois sentidos e a integração WebMCP. A CI da `main` e os dois workflows de publicação passaram. [Validação](https://github.com/proftug4/simulador_irt/actions/runs/52585291723) · [GitHub Pages](https://github.com/proftug4/simulador_irt/actions/runs/52585288338) · [Azure](https://github.com/proftug4/simulador_irt/actions/runs/52585291695)
 
 ## Concluído
 
