@@ -6,9 +6,13 @@
 - Concluídos os 15 grupos de testes, incluindo os oito de 2026, 28 800 combinações históricas e 12 960 novas. Chromium passou nos seis modos e nos seis contratos WebMCP, com ensaios a 1280, 390, 320 e 280 px.
 - Validados por HTTP local o pacote Azure na raiz e o caminho GitHub Pages em `/simulador_irt/`, ambos com a suite Chromium completa. A pré-visualização privada usa a rota `/irps-2027/`.
 - Revisão concluída. `payroll.js` e a fixture da factura de 2026 foram confirmados byte a byte contra `irt-2026-v1.0.1`. O procedimento de reversão consta de [IRPS-2027.md](IRPS-2027.md).
-- A produção e a integração na `main` aguardam aprovação.
+- Aprovada e integrada na `main` a revisão `7722820`, pelo commit de integração `f80b142`. Constituída a etiqueta anotada `v2.0.0` em `2b32ca7` após explicitar na interface o arredondamento, a dedução do INSS na base ordinária e os pontos em aberto na AGT. Os motores permanecem iguais aos aprovados.
+- Regressão final local aprovada com 15 grupos de testes. As etiquetas `irt-2026-v1.0.0` e `irt-2026-v1.0.1` foram preservadas.
+- Verificadas numa cópia descartável a reversão integral para a árvore `b7fdd3d` e a reposição selectiva dos ficheiros de aplicação, workflows e testes de `irt-2026-v1.0.1`. O procedimento está em [IRPS-2027.md](IRPS-2027.md).
 
 # Progresso da auditoria — IRT e INSS 2026
+
+- Publicação `v2.0.0` concluída. GitHub Pages e Azure servem os três ficheiros da etiqueta, verificados byte a byte. A CI da `main` e da etiqueta passou, assim como os 15 grupos de regressão locais. O Chromium confirmou directamente nos dois endereços os seis modos, os casos A e B, a factura anonimizada, os avisos fiscais e os seis contratos WebMCP a 1280, 390, 320 e 280 px. [CI](https://github.com/proftug4/simulador_irt/actions/runs/52589302655) · [GitHub Pages](https://github.com/proftug4/simulador_irt/actions/runs/52589299604) · [Azure](https://github.com/proftug4/simulador_irt/actions/runs/52589303009)
 
 ## Seguimento da retenção individual de serviços
 
