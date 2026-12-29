@@ -123,18 +123,31 @@ test('Serviços nos dois sentidos, cêntimos e minimização por enumeração', 
     for (const key of ['gross', 'net', 'irt']) assert.equal(actual[key], row[key], key + ' ' + row.gross);
   }
   for (const [target, gross] of first) {
-    if (target < 0) continue;
     const result = engine.calculateService('net', target);
     assert.equal(result.gross, gross);
     assert.equal(result.net, target);
   }
-  assert.equal(engine.calculateService('net', 93.51).gross, 100.51);
-  assert.equal(engine.calculateService('gross', 100.51).irt, 7);
-  assert.equal(engine.calculateService('gross', 100.51).net, 93.51);
-  assert.equal(engine.calculateService('gross', 100.50).net, 93.50);
+  assert.equal(engine.calculateService('net', 93.51).gross, 100.01);
+  assert.equal(engine.calculateService('gross', 100.51).irt, 6.53);
+  assert.equal(engine.calculateService('gross', 100.51).net, 93.98);
+  assert.equal(engine.calculateService('gross', 0.01).net, 0.01);
+  assert.equal(engine.calculateService('gross', 1).irt, 0.07);
+  assert.equal(engine.calculateService('net', 0.93).gross, 0.99);
+  assert.equal(engine.calculateService('net', 935000000).gross, 1000000000);
+  assert.throws(() => engine.calculateService('net', 935000000.01), /excede/);
   const highTarget = reference.find(row => row.gross === 500000.01).net;
   const firstHigh = reference.find(row => row.net === highTarget);
   assert.equal(engine.calculateService('net', highTarget).gross, firstHigh.gross);
+});
+
+test('Factura/recibo AGT anonimizada reproduz a retenção e o bruto mínimo', () => {
+  const { gross, irt, net } = require('./fixtures/agt-service-withholding-2026.json');
+  const expected = { gross, irt, net };
+  for (const [direction, amount] of [['gross', gross], ['net', net]]) {
+    const actual = engine.calculateService(direction, amount);
+    for (const [key, value] of Object.entries(expected)) assert.equal(actual[key], value);
+  }
+  assert.equal(engine.calculateService('gross', 32085.55).net, 29999.99);
 });
 
 test('Entradas inválidas, nulas, negativas ou fora da precisão e domínio', () => {

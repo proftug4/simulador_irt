@@ -322,7 +322,7 @@
               </div>
             </div>
           </form>
-          <p class="note">Aplica retenção de IRT de 6,5% às prestações dos Grupos B e C sujeitas a essa taxa. Não inclui IVA, Segurança Social, outros impostos ou despesas do prestador.</p>
+          <p class="note">Aplica retenção de IRT de 6,5% às prestações dos Grupos B e C sujeitas a essa taxa. Estima a retenção do pagamento individual. A entrega à AGT é tratada no documento de liquidação. Não inclui IVA, Segurança Social, outros impostos ou despesas do prestador.</p>
         </div>
       </section>
 
@@ -441,7 +441,7 @@
         setText('service-gross', fmt(result.gross));
         setText('service-irt', fmt(result.irt));
         setText('service-net-2', fmt(result.net));
-        setText('service-formula', `${fmt(result.gross)} × ${pct(serviceRate)}, arredondado por excesso ao Kwanza = ${fmt(result.irt)} de IRT retido.`);
+        setText('service-formula', `${fmt(result.gross)} × ${pct(serviceRate)}, arredondado ao cêntimo mais próximo = ${fmt(result.irt)} de IRT retido.`);
       }
 
       function serviceLabel(direction) {
@@ -603,7 +603,7 @@
         register({
           name: 'calculate_angola_service_withholding',
           title: 'Calcular prestação de serviços',
-          description: 'Calcula o valor bruto, a retenção de IRT a 6,5% e o líquido de uma prestação de serviços em Angola.',
+          description: 'Calcula o bruto, a retenção individual de IRT a 6,5% arredondada ao cêntimo e o líquido de um pagamento por serviços em Angola.',
           inputSchema: {
             type: 'object',
             properties: {

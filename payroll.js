@@ -53,7 +53,7 @@ const payroll2026 = (() => {
     return RULES.workerRates[status];
   }
 
-  function contribution(base, rate) {
+  function roundRateToCent(base, rate) {
     return Math.floor((base * rate + RATE_SCALE / 2) / RATE_SCALE);
   }
 
@@ -65,8 +65,8 @@ const payroll2026 = (() => {
     const { base, meal, transport, other, vacation, family, deductions } = values;
     const inssBase = base + meal + transport + other;
     const gross = inssBase + vacation + family;
-    const workerInss = contribution(inssBase, workerRate);
-    const employerInss = contribution(inssBase, RULES.employerRate);
+    const workerInss = roundRateToCent(inssBase, workerRate);
+    const employerInss = roundRateToCent(inssBase, RULES.employerRate);
     const taxableMeal = Math.max(0, meal - RULES.mealExemption * CENTS);
     const taxableTransport = Math.max(0, transport - RULES.transportExemption * CENTS);
     // Preservar a fracção de cêntimo do limite de 5% até à liquidação do IRT.
@@ -144,15 +144,15 @@ const payroll2026 = (() => {
     if (direction === 'gross') {
       gross = value;
     } else if (direction === 'net') {
-      // Com imposto em Kz inteiros, o menor imposto T compatível com o alvo N
-      // satisfaz T >= taxa × (N + T). O bruto correspondente é N + T.
-      const tax = CENTS * Math.ceil(value * RULES.serviceRate / ((RATE_SCALE - RULES.serviceRate) * CENTS));
-      gross = value + tax;
+      // Por cada cêntimo adicional de bruto, a retenção sobe zero ou um cêntimo.
+      // O líquido é não decrescente. Procurar o menor bruto que atinge o alvo.
+      gross = lowerBound(0, MAX_AMOUNT * CENTS + 1, candidate =>
+        candidate - roundRateToCent(candidate, RULES.serviceRate) >= value);
       if (gross > MAX_AMOUNT * CENTS) throw new RangeError('O valor bruto necessário excede 1 000 000 000 Kz.');
     } else {
       throw new RangeError('Tipo de cálculo inválido.');
     }
-    const irt = roundTax(BigInt(gross * RULES.serviceRate) * BigInt(SUBCENT_SCALE));
+    const irt = roundRateToCent(gross, RULES.serviceRate);
     return { gross: gross / CENTS, irt: irt / CENTS, net: (gross - irt) / CENTS, direction };
   }
 

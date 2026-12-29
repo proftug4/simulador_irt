@@ -1,5 +1,13 @@
 # Progresso da auditoria — IRT e INSS 2026
 
+## Seguimento da retenção individual de serviços
+
+- Conferida a factura-recibo da AGT fornecida para auditoria. O documento lista 32 085,56 Kz de bruto e 2 085,56 Kz retidos a 6,5%. A diferença é de 30 000,00 Kz.
+- No ramo `correcao-retencao-servicos-2026`, a simulação individual passa a arredondar ao cêntimo mais próximo, com meio cêntimo por excesso. O inverso encontra o primeiro bruto em cêntimos que atinge o líquido. O exemplo confirma os cêntimos neste caso. O tratamento de empates e o apuramento no documento de liquidação continuam por confirmar com a AGT.
+- O teste falhou na versão consolidada com retenção de 2 086,00 Kz e passou com a correcção. A [fixture de regressão](tests/fixtures/agt-service-withholding-2026.json) contém só moeda, taxa e montantes. A fundamentação legal e as diferenças entre factura-recibo, liquidação e entrega constam de [AUDITORIA.md](AUDITORIA.md).
+- Passaram os oito grupos de testes Node/Python, incluindo 28 800 combinações salariais, e a suite Chromium a 1280, 390, 320 e 280 px. A factura anonimizada foi verificada nos dois sentidos e através da interface e do WebMCP.
+- A publicação da versão etiquetada é o ponto de partida deste seguimento. A correcção permanece no ramo de trabalho.
+
 ## Concluído
 
 - Base remota `main` identificada em `8e94c64e7ce993f0132249e71cfd8cd07c208d94`. Ramo `auditoria-irt-2026` integrado em `main` pelo commit `8e90db954c9e8a6f25235e37ecd3100a95db3d1b` e publicado com a etiqueta anotada `irt-2026-v1.0.0`.
@@ -12,10 +20,10 @@
 
 ## Decisões e questões abertas
 
-- Confirmada a aplicação do art. 121.º, n.º 2, do CGT ao IRT apurado em conjugação com os arts. 10.º e 16.º, n.º 2, do Código do IRT. No caso de 100,51 Kz a 6,5%, o imposto de 6,53315 Kz é arredondado para 7,00 Kz e o líquido é 93,51 Kz. Adoptado o arredondamento do INSS ao cêntimo como convenção de simulação, por confirmar operacionalmente junto do INSS. A auditoria regista também a questão dos 0,10 Kz da Lei n.º 11/99 e a aplicação do arredondamento do IRT com vários pagamentos no mês.
+- O modelo salarial aplica o art. 121.º, n.º 2, do CGT ao IRT apurado e adopta o arredondamento do INSS ao cêntimo como convenção de simulação. A auditoria regista a questão dos 0,10 Kz da Lei n.º 11/99.
 - A proposta devolve o menor salário base em Kwanzas inteiros que atinge o alvo. A interface indica quando o líquido o ultrapassa.
 - Campos monetários até 1 000 000 000 Kz por entrada, com precisão de cêntimo. O valor exacto da matéria colectável é mantido para seleccionar o escalão.
-- INSS e AGT. Continua por verificar a regra operacional de arredondamento contributivo e a agregação das retenções nas guias. Estão documentados os pressupostos de cêntimo para o INSS, de arredondamento por pagamento simulado para o IRT e o limite legal a confirmar em montantes muito pequenos.
+- INSS e AGT. Continua por verificar a regra operacional de arredondamento contributivo e a agregação das retenções nas guias. Estão documentados os pressupostos de cêntimo para o INSS, de retenção individual ao cêntimo nos serviços e o tratamento das fracções na liquidação e entrega a confirmar.
 
 ## Publicação e reversão
 
