@@ -202,7 +202,7 @@ const optimiser2027 = (() => {
       }
       return evaluate({ b, a, t });
     }
-    return { annual, o, minimum, guarantees, grid, estimate: String(estimate), complete, objective,
+    return { annual, referenceOrdinary: refYear.ordinary_month_net, o, minimum, guarantees, grid, estimate: String(estimate), complete, objective,
       budget, refinement, mode, fixed_gross, budget_year, keys: directions(fifth), reference: summary(refYear), referenceNotices: refYear.notices,
       rights: rights ? { ...rights } : null,
       scenario: { contract: s.contract, preserve, status: refYear.status, profile: refYear.profile,
@@ -315,7 +315,14 @@ const optimiser2027 = (() => {
     const members = new Set(frontier);
     function report(row) {
       check(rowSet.has(row), 'Composição fora dos resultados.');
-      return { values: row, pareto: members.has(row), equal_vector_count: groups.get(signature(row)) || 0,
+      let transfer;
+      if (p.grid.o) {
+        const year = p.annual(row);
+        const ordinaryDeltas = year.ordinary_month_net.map((net, i) => net - p.referenceOrdinary[i]);
+        transfer = { amount: p.o - row.o, protected: p.rights.min_o, ordinaryDeltas,
+          lossMonths: ordinaryDeltas.flatMap((delta, i) => delta < 0 ? [i + 1] : []) };
+      }
+      return { ...(transfer && { transfer }), values: row, pareto: members.has(row), equal_vector_count: groups.get(signature(row)) || 0,
         deltas: deltas(row, p.reference),
         slack: Object.fromEntries(p.guarantees.map(([k, v]) => [k, row[k] - v])),
         remaining: p.mode === 'M3' ? p.budget_year - row.cost_year : null };
@@ -348,5 +355,152 @@ const optimiser2027 = (() => {
     return { estimate, grid, budget, complete, refinement };
   }
 
-  return Object.freeze({ run, search, pareto, summary, deltas, estimate, bounds, stepDefault });
+  // Os extremos usam o motor anual sem pisos contratuais, apenas para obter
+  // limites exteriores. Nenhum teste de monotonia do líquido entra na prova.
+  function envelope(p, edge) {
+    const { b, a, t, o } = p.grid;
+    const { status, meal_calendar, transport_calendar, pf_bp, pn_bp, f_month, n_month } = p.scenario;
+    return annual2027.calculate({ b: b[edge], a: a[edge], t: t[edge] },
+      { status, meal_calendar, transport_calendar, pf_bp, pn_bp, f_month, n_month, o: o ? o[edge] : p.o });
+  }
+
+  function invalidInput(error) {
+    if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+    return { status: 'invalid_input', reasons: [error.message],
+      advice: 'Reveja os campos, intervalos, autorizações e limites de exclusão. Preserve os direitos declarados.' };
+  }
+
+  function capacity(p) {
+    return annual2027.transferCapacity(p.rights, p.grid.a.max, p.grid.t.max,
+      p.scenario.meal_calendar.length, p.scenario.transport_calendar.length);
+  }
+
+  function preflight(request) {
+    try {
+      const p = plan(request, true);
+      const low = envelope(p, 'min'), high = envelope(p, 'max');
+      const reasons = [], warnings = [];
+      const r = p.rights;
+      const minGross = p.grid.o ? Math.max(low.normal.g, low.b + r.a + r.t + r.o) : low.normal.g;
+      const maxGross = high.normal.g;
+      const fixed = p.mode === 'M1';
+      if (fixed && (p.fixed_gross < minGross || p.fixed_gross > maxGross))
+        reasons.push('Bruto fixo fora da soma possível das rubricas. Reveja o bruto ou alargue os intervalos livres.');
+      const ordinary = high.month_rows.map(m => m.g - m.f - m.n);
+      const normalMax = fixed ? Math.min(maxGross, p.fixed_gross) : maxGross;
+      const ordinaryMax = Math.min(normalMax, ...ordinary);
+      if (ordinaryMax < p.minimum)
+        reasons.push('O bruto de pelo menos um mês fica abaixo do piso. Aumente o base máximo ou o bruto disponível.');
+      if (r && (high.f < r.min_f || high.n < r.min_n))
+        reasons.push('O base máximo não cobre os mínimos de férias ou Natal. Reveja o limite superior do base.');
+      const annualMax = Math.min(high.g, normalMax * high.month_rows.length + high.f + high.n);
+      if (r && r.min_gross_year > annualMax)
+        reasons.push('O bruto anual garantido ultrapassa o máximo alcançável. Aumente os meios disponíveis.');
+      const minCost = Math.max(low.cost_year, r?.min_gross_year ?? 0, low.month_rows.length * p.minimum);
+      if (p.mode === 'M3' && p.budget_year < minCost)
+        reasons.push('O orçamento fica abaixo do custo mínimo necessário. Aumente o orçamento.');
+      const ceilings = { net_month: normalMax, min_ordinary: ordinaryMax,
+        min_effective: Math.min(...high.month_rows.map(m => m.g)), net_year: annualMax };
+      for (const [key, target] of p.guarantees) {
+        if (target > ceilings[key])
+          reasons.push('O alvo de líquido excede o bruto possível. Amplie os limites livres ou reveja o objectivo adicional.');
+      }
+      const room = p.grid.o ? capacity(p) : null;
+      if (p.grid.o && room < p.o - r.min_o)
+        warnings.push('A margem anual de alimentação e transporte limita a transferência. Conserve a parte sem reposição.');
+      if (BigInt(p.estimate) > BigInt(Math.min(p.budget.visits, p.budget.evaluations)))
+        warnings.push('A grelha pode exceder o orçamento de pesquisa. Aumente o passo ou focalize os intervalos livres.');
+      if (!p.complete) warnings.push('Pesquisa aproximada. Se faltar uma proposta, reveja passos, âncoras e limites livres.');
+      return { status: reasons.length ? 'infeasibility_proven' : warnings.length ? 'warning' : 'ok',
+        reasons, warnings, scope: 'declared_domain', minGross, maxGross, minCost, annualMax, ceilings,
+        transferCapacity: room, estimate: p.estimate, grid: p.grid, budget: p.budget,
+        complete: p.complete, refinement: p.refinement };
+    } catch (error) { return invalidInput(error); }
+  }
+
+  // Uma sugestão de domínio editável, sem substituir os limites de um pedido avançado.
+  function suggest(input, baseMinimum) {
+    try {
+      check(input && typeof input === 'object' && !Object.hasOwn(input, 'domain') && !Object.hasOwn(input, 'refine'),
+        'Para limites ou refinamento próprios use a validação do pedido avançado.');
+      const policy = irps2027.profiles.R1;
+      const { scenario, reference, mode } = input;
+      check(scenario && typeof scenario === 'object', 'Indique o cenário anual.');
+      annual2027.prepare(scenario);
+      const r = scenario.rights;
+      const base = integer(baseMinimum ?? r?.b ?? policy.generalMinimumPay);
+      const interval = (min, max) => ({ min, max, anchor: min, step: stepDefault });
+      const domain = { b: interval(base, base),
+        a: interval(r?.a ?? 0, scenario.meal_calendar?.length === 0 ? 0 : policy.mealMonth),
+        t: interval(r?.t ?? 0, scenario.transport_calendar?.length === 0 ? 0 : policy.transportMonth) };
+      if (r?.transfer_confirmed) domain.o = interval(r.min_o, r.o);
+      const request = { ...input, domain };
+      const p = plan(request, true);
+      const ceiling = mathCore.MAX_AMOUNT * mathCore.CENTS;
+      const original = p.o + domain.a.min + domain.t.min;
+      const exact = input.preserve === 'exact';
+      if (domain.o) {
+        domain.o.min = Math.max(domain.o.min, p.o - capacity(p));
+        domain.o.anchor = p.o;
+      }
+      // B maximal nécessaire en M1 (la redistribution ne peut réduire A+T+O).
+      // En M3 le coût inclut au moins douze fois B.
+      let upper = base;
+      const probes = [];
+      if (!exact && mode === 'M1') upper = input.fixed_gross - original;
+      if (!exact && mode === 'M3') upper = Math.floor(input.budget_year / 12);
+      if (!exact && mode === 'M2') {
+        upper = Math.min(ceiling, Math.max(base, reference.b,
+          ...p.guarantees.map(([key, value]) => key === 'net_year' ? Math.ceil(value / 12) : value)));
+        // Sondes à A/T minimaux et O inchangé. Un succès donne un point
+        // d'appui et non une preuve que les bases supérieures sont inutiles.
+        for (;;) {
+          probes.push(upper);
+          try {
+            const y = p.annual({ b: upper, a: domain.a.min, t: domain.t.min, o: p.o });
+            if (y.month_rows.every(m => m.g - m.f - m.n >= p.minimum) &&
+                p.guarantees.every(([key, v]) => y[key] >= v)) break;
+          } catch (error) {
+            if (!(error instanceof annual2027.RightsError)) throw error;
+          }
+          if (upper === ceiling) break;
+          upper = Math.min(ceiling, upper + Math.max(stepDefault, Math.ceil(upper / 4)));
+        }
+      }
+      domain.b.max = Math.max(base, Math.min(upper, ceiling));
+      if (mode === 'M1') domain.b.anchor = domain.b.max;
+      // Se B for exacto, alinhar um par A/T com o bruto pedido mesmo
+      // quando a diferença para a referência não é múltipla do passo.
+      if (mode === 'M1' && exact) {
+        const extra = input.fixed_gross - base - original;
+        const da = Math.min(domain.a.max - domain.a.min, extra);
+        if (extra >= 0 && extra - da <= domain.t.max - domain.t.min) {
+          domain.a.anchor += da;
+          domain.t.anchor += extra - da;
+        }
+      }
+      const sampled = Object.keys(domain).filter(k => k !== 'b' || mode !== 'M1');
+      const targetSize = BigInt(Math.min(3000, p.budget.visits, p.budget.evaluations));
+      const size = () => sampled.reduce((n, key) => n * BigInt(axis(domain[key]).size), 1n);
+      while (size() > targetSize) {
+        const adjustable = sampled.filter(k => domain[k].step < domain[k].max - domain[k].min);
+        if (!adjustable.length) break;
+        const key = adjustable.reduce((a, b) => axis(domain[a]).size >= axis(domain[b]).size ? a : b);
+        const x = domain[key];
+        x.step = Math.min(ceiling, x.step * 2);
+      }
+      // Os passos duplicados continuam múltiplos do passo de B reconstruído.
+      const step = Math.min(...sampled.filter(k => domain[k].max > domain[k].min).map(k => domain[k].step));
+      if (Number.isFinite(step)) {
+        if (mode === 'M1') domain.b.step = step;
+        request.refine = { step: Math.floor(step / 2), radius: step, centres: 3 };
+      }
+      const diagnostic = preflight(request);
+      if (diagnostic.status === 'invalid_input') return diagnostic;
+      return { request, probes, heuristic: true, diagnostic,
+        notice: 'Sugestão inicial editável. A cobertura refere-se apenas ao domínio indicado. Confirme os pressupostos antes de executar.' };
+    } catch (error) { return invalidInput(error); }
+  }
+
+  return Object.freeze({ suggest, preflight, run, search, pareto, summary, deltas, estimate, bounds, stepDefault });
 })();
