@@ -139,3 +139,23 @@ Estas etapas são para uma autorização futura. O resultado desta fase é o ram
 5. **Reverter em caso de regressão.** Erro persistente de publicação, falha de WebMCP, divergência de cálculo ou de bytes, ou falha de privacidade suspendem a aceitação. Usar o artefacto e configuração anteriores arquivados. Se necessário, criar um commit de reversão do merge em `main` que reponha o conteúdo servido de `64e129f` e a configuração de publicação correspondente, preservando histórico e etiquetas. Fazer uma montagem limpa para remover ficheiros novos, incluindo a entrada do optimizador e os seus módulos. Verificar a reversão nos dois destinos por comparação byte a byte com o manifesto anterior e regressão funcional com a suite da revisão anterior e seis contratos. Confirmar que a URL autónoma retirada já não serve a versão revertida. Registar as duas execuções, o SHA da reversão e o motivo.
 
 Os destinos da verificação futura são [Azure](https://yellow-wave-0c7479d10.4.azurestaticapps.net/) e [GitHub Pages](https://proftug4.github.io/simulador_irt/). A consulta de webhooks externos por API teve resposta 403 na preparação. O estado observado no GitHub restringe o plano aos gatilhos e à configuração verificáveis.
+
+## Integração autorizada da v2.1.0
+
+O proprietário aprovou a publicação do candidato `36eb068f9607cd834cd5a2c0a508041347d0b52f` após ensaios em Android de nova contratação, contrato existente e transferência com protecção parcial. A coordenação repetiu os 50 testes Node e os três oráculos e registou 3 600 comparações com os motores publicados. O merge inclui documentação adicional. O manifesto dos 11 recursos do Azure deve coincidir integralmente com o candidato e ser verificado também em Pages.
+
+### Reversão da integração
+
+Usar um checkout limpo. Confirmar que a ponta remota ainda corresponde ao merge da v2.1.0. Se houver alterações posteriores, avaliar a compatibilidade da reversão antes de publicar. A etiqueta estável identifica o código que foi lançado e é preservada, juntamente com as etiquetas históricas.
+
+```bash
+git fetch origin main --tags
+git switch -c reversao-v2.1.0 origin/main
+merge_release=$(git rev-parse 'v2.1.0^{commit}')
+test "$(git rev-parse HEAD)" = "$merge_release" || exit 1
+git revert -m 1 --no-edit "$merge_release"
+git diff --exit-code 64e129f596c90a5a77b8c964cc1c67cea5b9a803 HEAD || exit 1
+git push --no-follow-tags origin HEAD:refs/heads/main
+```
+
+Antes da criação da etiqueta, usar o SHA do merge publicado no lugar da resolução de `v2.1.0`. A igualdade da árvore repõe a lista Azure anterior e os três recursos de produção. Após o push de reversão, confirmar as duas publicações, comparar `index.html`, `payroll.js` e `irps.js` com a revisão anterior e com os manifestos arquivados, confirmar HTTP 404 em `optimizador.html` e repetir o simulador e os seis contratos. O push normal preserva o histórico e recusa actualizações concorrentes incompatíveis.

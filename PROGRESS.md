@@ -324,3 +324,10 @@ A [adenda v0.3.1](ADENDA-v0.3.1.md) descreve a autorização da transferência, 
 - M2 simples com alvos 100/250/500/1 000 mil Kz atingidos sem interrupção, custos normais observados de 112 320/281 880/613 440/1 300 320 Kz. M1 a 300 000 Kz deu líquido normal de 282 200 Kz e M3 a 4 200 000 Kz deu líquido anual de 3 636 154 Kz. Resultados amostrais sob R1 provisória.
 - Contrato com O de 30 000 Kz, protecção de 9 000 e transferência de 21 000 Kz, líquido anual de 3 568 317 Kz. A alternativa sem transferência permanece acessível. No caso separado A11/T12 a perda ordinária de 8 963 Kz em Dezembro ficou explícita apesar do ganho normal de 2 735 Kz. Verificados piso ajustado, detalhe, JSON por clique, bloqueio preventivo, edição, cancelamento e regresso ao modo simples.
 - Ensaios do implementador em larguras simuladas. A validação Android anterior não cobre esta revisão. Segue-se auditoria da coordenação e eventual pré-visualização privada sob a sua responsabilidade. Sem autorização de publicação.
+
+## Fase 8 — v2.1.0
+
+- Integração e publicação autorizadas em Azure e GitHub Pages para a revisão `36eb068f`. O proprietário validou o candidato em Android. A CI do candidato aprovou em 52704491447. A coordenação repetiu 50 testes Node, três oráculos e 3 600 comparações com os motores publicados.
+- A revisão anterior de produção é `64e129f`. Os três recursos servidos em ambos os destinos coincidiram byte a byte com essa revisão e a entrada autónoma devolveu HTTP 404. Arquivados os recursos, manifestos e configuração de preparação Azure para verificação da reversão.
+- [Histórico da versão](CHANGELOG.md) e [reversão](ACCEPTANCE.md#reversão-da-integração). A integração usa a lista de recursos Azure validada no candidato, com os mesmos gatilhos de produção.
+- Melhoria futura da interface. Tornar o aviso associado às caixas de confirmação mais evidente e direccionar o foco para a confirmação em falta. A v2.1.0 conserva o comportamento aprovado.
