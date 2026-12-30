@@ -7,7 +7,7 @@ const { runInNewContext } = require('node:vm');
 const receipt = require('./fixtures/agt-service-withholding-2026.json');
 
 const [rules2026, rules2027] = runInNewContext(
-  ['payroll.js', 'irps.js'].map(file => readFileSync(join(__dirname, '..', file), 'utf8')).join('\n')
+  ['math_core.js', 'payroll.js', 'irps.js', 'comparison.js'].map(file => readFileSync(join(__dirname, '..', file), 'utf8')).join('\n')
   + '\n[payroll2026, payroll2027];'
 );
 const boundaries = [150000, 500000, 1500000, 2500000, 20000000];

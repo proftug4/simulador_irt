@@ -2,14 +2,15 @@
 const payroll2026 = (() => {
   'use strict';
 
-  const CENTS = 100;
-  const RATE_SCALE = 10000;
+  const { MAX_AMOUNT, CENTS, RATE_SCALE, toCents, lowerBound, quantize, fraction, freeze } = mathCore;
   const SUBCENT_SCALE = 100;
   const TAX_SCALE = BigInt(RATE_SCALE * SUBCENT_SCALE);
-  const TAX_UNIT = TAX_SCALE * BigInt(CENTS);
-  const MAX_AMOUNT = 1000000000;
   const RULES = {
-    year: 2026,
+    year: 2026, version: 'IRT-2026-14/25-v0.3', start: '2026-01-01', end: '2026-12-31',
+    workerRound: [1, 'half_up'], employerRound: [1, 'half_up'], serviceRound: [1, 'half_up'],
+    taxRound: [100, 'ceil'], notice: 'simulação condicionada a R1 — interpretação operacional por confirmar',
+    contributory: ['base', 'meal', 'transport', 'other', 'christmas'],
+    ordinaryBonuses: ['vacation', 'christmas'],
     regime: 'IRT',
     mealExemption: 30000,
     transportExemption: 30000,
@@ -33,50 +34,39 @@ const payroll2026 = (() => {
     ].map(([min, max, fixed, rate]) => ({ min, max, fixed, rate, excess: min }))
   };
 
-  function toCents(value, label = 'O montante') {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_AMOUNT) {
-      throw new RangeError(label + ' deve estar entre 0 e 1 000 000 000 Kz.');
-    }
-    const cents = Math.round(value * CENTS);
-    if (cents / CENTS !== value) throw new RangeError(label + ' admite até duas casas decimais.');
-    return cents;
-  }
+  const profiles = freeze({
+    IRT2026_R1: RULES,
+    IRT2026_PRIMAVERA_OBS: { ...RULES, taxRound: [100, 'half_up'], notice: 'Observação empírica de 2026.' }
+  });
 
   function amounts(input, fields) {
     return Object.fromEntries(fields.map(key => [key, toCents(Object.hasOwn(input, key) ? input[key] : 0)]));
   }
 
-  function workerRateFor(status = 'normal') {
-    if (typeof status !== 'string' || !Object.hasOwn(RULES.workerRates, status)) {
+  function workerRateFor(status = 'normal', rules = RULES) {
+    if (typeof status !== 'string' || !Object.hasOwn(rules.workerRates, status)) {
       throw new RangeError('Situação contributiva inválida.');
     }
-    return RULES.workerRates[status];
+    return rules.workerRates[status];
   }
 
-  function roundRateToCent(base, rate) {
-    return Math.floor((base * rate + RATE_SCALE / 2) / RATE_SCALE);
-  }
-
-  function roundTax(rawTax) {
-    return CENTS * Number((rawTax + TAX_UNIT - 1n) / TAX_UNIT);
-  }
-
-  function calculateCents(values, workerRate) {
+  function calculateCents(values, workerRate, rules = RULES) {
     const { base, meal, transport, other, vacation, family, deductions } = values;
-    const inssBase = base + meal + transport + other;
-    const gross = inssBase + vacation + family;
-    const workerInss = roundRateToCent(inssBase, workerRate);
-    const employerInss = roundRateToCent(inssBase, RULES.employerRate);
-    const taxableMeal = Math.max(0, meal - RULES.mealExemption * CENTS);
-    const taxableTransport = Math.max(0, transport - RULES.transportExemption * CENTS);
+    const inssBase = rules.contributory.reduce((sum, key) => sum + (values[key] ?? 0), 0);
+    const bonuses = rules.ordinaryBonuses.reduce((sum, key) => sum + (values[key] ?? 0), 0);
+    const gross = base + meal + transport + other + vacation + (values.christmas ?? 0) + family;
+    const workerInss = quantize(inssBase * workerRate, RATE_SCALE, rules.workerRound);
+    const employerInss = quantize(inssBase * rules.employerRate, RATE_SCALE, rules.employerRound);
+    const taxableMeal = Math.max(0, meal - rules.mealExemption * CENTS);
+    const taxableTransport = Math.max(0, transport - rules.transportExemption * CENTS);
     // Preservar a fracção de cêntimo do limite de 5% até à liquidação do IRT.
-    const taxableFamilyUnits = Math.max(0, family * SUBCENT_SCALE - base * RULES.familyRate / (RATE_SCALE / SUBCENT_SCALE));
-    const taxBeforeUnits = (base + other + vacation + taxableMeal + taxableTransport) * SUBCENT_SCALE + taxableFamilyUnits;
+    const taxableFamilyUnits = Math.max(0, family * SUBCENT_SCALE - base * rules.familyRate / (RATE_SCALE / SUBCENT_SCALE));
+    const taxBeforeUnits = (base + other + bonuses + taxableMeal + taxableTransport) * SUBCENT_SCALE + taxableFamilyUnits;
     const taxableUnits = Math.max(0, taxBeforeUnits - workerInss * SUBCENT_SCALE);
-    const bracket = RULES.brackets.find(entry => taxableUnits <= entry.max * CENTS * SUBCENT_SCALE);
+    const bracket = rules.brackets.find(entry => taxableUnits <= entry.max * CENTS * SUBCENT_SCALE);
     const rawTax = BigInt(bracket.fixed * CENTS) * TAX_SCALE
       + BigInt(taxableUnits - bracket.excess * CENTS * SUBCENT_SCALE) * BigInt(bracket.rate);
-    const irt = roundTax(rawTax);
+    const irt = quantize(rawTax, TAX_SCALE, rules.taxRound);
     return {
       ...values, gross, inssBase, workerInss, employerInss, taxableMeal, taxableTransport,
       taxableFamilyUnits, taxBeforeUnits, taxableUnits, irt, net: gross - workerInss - irt - deductions,
@@ -99,13 +89,21 @@ const payroll2026 = (() => {
     return displayPayroll(calculateCents(values, workerRateFor(input.status)));
   }
 
-  function lowerBound(low, end, predicate) {
-    while (low < end) {
-      const middle = low + Math.floor((end - low) / 2);
-      if (predicate(middle)) end = middle;
-      else low = middle + 1;
-    }
-    return low;
+  // Montantes em cêntimos. O abono pressupõe qualificação prévia.
+  function monthly(input) {
+    const { b, a, t, o, f, n, d, family } = mathCore.fields(input,
+      ['b', 'a', 't', 'o', 'f', 'n', 'd', 'family'], ['status', 'profile', 'fact_date']);
+    const { profile = 'IRT2026_R1', status = 'normal' } = input;
+    if (typeof profile !== 'string' || !Object.hasOwn(profiles, profile)) throw new RangeError('Perfil IRT inválido.');
+    const r = profiles[profile];
+    const { fact_date = r.start } = input;
+    mathCore.dateInRange(fact_date, r.start, r.end);
+    const row = calculateCents({ base: b, meal: a, transport: t, other: o, vacation: f, christmas: n,
+      deductions: d, family }, workerRateFor(status, r), r);
+    return { g: row.gross, bi: row.inssBase, ss: row.workerInss, emp: row.employerInss,
+      taxable: fraction(row.taxableUnits, SUBCENT_SCALE), raw_tax: fraction(row.rawTax, TAX_SCALE),
+      irt: row.irt, net: row.net, cost: row.employerCost, profile, policy_version: r.version,
+      fact_date, notice: r.notice, negative_net: row.net < 0, net_before_deductions: row.net + d };
   }
 
   function solveInverse(input) {
@@ -147,17 +145,14 @@ const payroll2026 = (() => {
       // Por cada cêntimo adicional de bruto, a retenção sobe zero ou um cêntimo.
       // O líquido é não decrescente. Procurar o menor bruto que atinge o alvo.
       gross = lowerBound(0, MAX_AMOUNT * CENTS + 1, candidate =>
-        candidate - roundRateToCent(candidate, RULES.serviceRate) >= value);
+        candidate - quantize(candidate * RULES.serviceRate, RATE_SCALE, RULES.serviceRound) >= value);
       if (gross > MAX_AMOUNT * CENTS) throw new RangeError('O valor bruto necessário excede 1 000 000 000 Kz.');
     } else {
       throw new RangeError('Tipo de cálculo inválido.');
     }
-    const irt = roundRateToCent(gross, RULES.serviceRate);
+    const irt = quantize(gross * RULES.serviceRate, RATE_SCALE, RULES.serviceRound);
     return { gross: gross / CENTS, irt: irt / CENTS, net: (gross - irt) / CENTS, direction };
   }
 
-  RULES.brackets.forEach(Object.freeze);
-  Object.freeze(RULES.brackets);
-  Object.freeze(RULES.workerRates);
-  return Object.freeze({ RULES: Object.freeze(RULES), MAX_AMOUNT, toCents, calculate, solveInverse, calculateService });
+  return Object.freeze({ RULES, profiles, monthly, MAX_AMOUNT, toCents, calculate, solveInverse, calculateService });
 })();
