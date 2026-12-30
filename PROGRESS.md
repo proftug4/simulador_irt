@@ -308,3 +308,10 @@ A [adenda v0.3.1](ADENDA-v0.3.1.md) descreve a autorização da transferência, 
 - Node 50/50 em 31,283 s. Comparação com o JSON privado original, 16 045 campos mensais, 38 cenários anuais e 456 linhas, 26 966 campos do optimizador incluindo 90 candidatos. Piloto com 3 142 avaliações e 170 na fronteira. Sem divergência nos testes anteriores.
 - Chromium local nas duas montagens da fase 6 a 1280, 390, 320 e 280 px. Simulador e seis contratos em 10,308/10,218 s, módulo anual em 3,449/2,882 s, Worker em 3,698/3,218 s e fluxos anteriores do optimizador em 35,933/29,814 s. Estes ensaios verificam a compatibilidade da interface anterior. A nova API foi exercitada directamente em Node.
 - Repetição pelos comandos de ACCEPTANCE.md, incluindo tests/planning.test.cjs. A retoma 7B requer aceitação da coordenação. Consumir suggest e preflight, mostrar o âmbito das amostras e a perda mensal de cada transferência, usar O da linha no detalhe e adaptar a leitura móvel. A UI e os mecanismos de publicação ficaram fora desta unidade.
+
+## Unidade 7B — critérios prévios sobre 4be2319
+
+- Pesquisa automática inicial com suggest e preflight, três modos sem composição proposta, limites personalizados preservados e regresso explícito ao modo simples.
+- Contrato existente com pisos editáveis e confirmações autónomas, O protegido, detalhe e JSON pelo O seleccionado, aviso dos meses com perda ordinária.
+- Leitura imediata de composição, líquido e custo, comparações empilhadas sem deslocação horizontal a 280/320/390 px, teclado, paginação, pormenor e cancelamento.
+- Verificar M2 a 100/250/500/1 000 mil Kz, M1 e M3, transferência e perda em Dezembro, incompatibilidades e edição. Repetir regressões Node, oráculos v0.3 e Chromium nas duas montagens, incluindo WebMCP. Guardar evidências sintéticas fora de Git.
