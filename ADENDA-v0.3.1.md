@@ -72,3 +72,27 @@ Medições do processo Node na suite completa. A memória é o máximo residente
 | M1 existente com transferência | 2 904 | 135 | 135 | 1 | 282 200 | 344 | 87 512 |
 
 As modalidades M2 minimizam aqui o custo do mês normal. M1 maximiza o líquido normal e M3 o líquido anual. Os sete casos terminaram sem atingir limites. Todos são amostras. A UI anterior continua a usar O fixo até à unidade 7B.
+
+## Unidade 7B — utilização da interface
+
+A entrada continua a ser `optimizador.html`. Os dados de exemplo são fictícios. Todos os campos monetários da interface recebem Kz, com até duas casas decimais. Os cálculos e a exportação mantêm cêntimos inteiros.
+
+| Escolha | Comportamento verificável |
+|---|---|
+| Configuração simples inicial | Seleccionar modalidade e contrato, preencher objectivo e referência, confirmar calendário, gratificações, garantias e elegibilidade. A composição proposta é calculada pela pesquisa. O normal usa ambos os subsídios e exclui gratificações. |
+| Pesquisa automática | A cada edição, `suggest` fornece o pedido e o diagnóstico. A prévia mostra posições iniciais, cobertura e acesso a limites, âncoras, passos, refinamento e bases de apoio de M2. O utilizador pode consultar o domínio antes de confirmar. |
+| Opções avançadas | A caixa de personalização activa a grelha editável, inicialmente com os valores da interface anterior. A edição do objectivo preserva os campos personalizados. Desmarcar regressa à sugestão. Os limites de avaliações, o piso remuneratório e as garantias continuam a aplicar-se. O exemplo avançado M2 e a reposição inicial substituem os dados apenas por acção explícita. |
+| Direitos existentes | A sugestão de pisos preenche apenas campos vazios com os nominais e o bruto anual da referência. A edição de condições essenciais exige nova declaração. O cenário aplica O original por defeito. Definir um O fixo distinto na grelha personalizada requer opção explícita e as salvaguardas contratuais do motor. |
+| Transferência | Indicar O protegido e confirmar transferência genuína, reestruturação, calendário vigente e elegibilidade. A UI mostra a parcela disponível. A grelha personalizada aceita o passo de O e deriva os extremos da protecção e do original. A pesquisa preserva os mínimos de A e T. |
+| Diagnóstico | A entrada inválida pede correcção. Uma condição necessária violada bloqueia o envio ao Worker e identifica se o domínio é sugerido ou personalizado. Uma amostra vazia ou interrompida mantém o aviso de cobertura e permite rever os limites livres. |
+| Leitura | A composição, valor transferido, parcela protegida, ganhos, perdas, custos e poupanças aparecem antes das tabelas. O motor anual recebe O da linha seleccionada. Meses com diferença ordinária negativa apresentam valor e nome. As tabelas de comparação, de cada mês e de excessos usam linhas rotuladas no telemóvel. |
+| Alternativas e exportação | A lista recolhível mantém os conjuntos completos, a ordenação, os empates, os grupos equivalentes e as páginas de seis. A ordenação por outros complementos facilita localizar O original. A exportação facultativa conserva pedido, selecção, referência e, quando aplicável, valor transferido, parcela protegida, diferenças ordinárias e meses de perda. |
+| Hipóteses isoladas | O comparador conserva perfis alternativos, excesso de subsídios, gratificações excepcionais e cenários contrafactuais. A elegibilidade e a certificação matemática continuam condicionadas aos pressupostos declarados e a R1. |
+
+O conteúdo da página permanece em memória. O ficheiro JSON só é criado pelo botão dedicado. Não são necessários serviços adicionais. Os ensaios utilizam HTTP local e interrompem o acesso à rede depois da preparação do Worker. A navegação para outro documento requer os recursos respectivos.
+
+### Verificação e reversão
+
+Repetir a sequência de [ACCEPTANCE.md](ACCEPTANCE.md) na revisão candidata. Em cada raiz, `tests/optimizador-browser.cjs` exercita a configuração automática e a grelha anterior com Chromium a 1280, 390, 320 e 280 px. Para guardar imagens sintéticas, indicar em `IRT_SCREENSHOTS` um directório local exterior ao repositório. O teste mede a largura da página e das tabelas abertas, incluindo meses e comparação isolada.
+
+Em caso de regressão antes da integração, a revisão `4be2319` permite recuperar apenas o estado anterior à interface 7B. Repor conjuntamente os três ficheiros da entrada, o Worker, o ensaio Chromium e os documentos correspondentes, e repetir as duas montagens. Para regressar ao estado anterior a toda a adenda, a referência é `7a0691c`. Nenhum destes candidatos substitui a referência de produção `64e129f`. Uma publicação ou reversão de produção depende da autorização e dos passos de ACCEPTANCE.md, incluindo a preservação da etiqueta v2.0.0 e do artefacto servido.
