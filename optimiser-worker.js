@@ -45,7 +45,7 @@ self.onmessage = ({ data }) => {
         list = list.filter(row => dimensions.every(key => row[key] === peers[key]));
       }
       if (order) {
-        if (!['net_month', 'net_year', 'cost_month', 'cost_year', 'b', 'min_ordinary'].includes(order))
+        if (!['net_month', 'net_year', 'cost_month', 'cost_year', 'b', 'o', 'min_ordinary'].includes(order))
           throw new Error('Ordenação inválida.');
         const sign = order.startsWith('cost') ? 1 : -1;
         list = [...list].sort((a, b) => sign * (a[order] - b[order]));

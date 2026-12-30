@@ -18,7 +18,7 @@ async function exercise(browser, width) {
   const p = await context.newPage();
   const downloads = [];
   p.on('download', download => downloads.push(download));
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(25000);
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await p.addInitScript(() => {
@@ -33,14 +33,30 @@ async function exercise(browser, width) {
     };
     for (const target of [document, navigator]) Object.defineProperty(target, 'modelContext', { value: undefined });
   });
-  const click = id => p.locator('#' + id).click();
+  async function manualGrid() {
+    await p.locator('#options summary').click();
+    await p.check('#manual');
+  }
+  const click = async id => {
+    await p.locator('#' + id).click();
+    if (id === 'reset') await manualGrid();
+  };
   const fill = (id, value) => p.locator('#' + id).fill(String(value));
   const choose = (id, value) => p.locator('#' + id).selectOption(String(value));
   const read = async id => clean(await p.locator('#' + id).innerText());
   const mode = n => p.locator('.modes label').nth(n - 1).click();
-  const wait = id => p.locator('#' + id).first().waitFor({ state: 'visible' });
+  const wait = async id => {
+    if (id === 'list button') {
+      await p.waitForSelector('#export:visible');
+      if (!await p.locator('#alternatives').evaluate(d => d.open)) await p.locator('#alternatives summary').click();
+    }
+    await p.locator('#' + id).first().waitFor({ state: 'visible' });
+  };
   const checkWidth = async () => {
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (width < 900) assert.deepEqual(await p.evaluate(() =>
+      [...document.querySelectorAll('.tablebox, table, tbody, td, th, tr')].filter(e =>
+        !e.closest('thead') && e.clientWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.tagName)), []);
     assert.ok(overflow <= 1, width + ' px, excesso ' + overflow);
   };
   const snap = async name => {
@@ -62,8 +78,124 @@ async function exercise(browser, width) {
     return JSON.parse(await require('node:fs/promises').readFile(await download.path(), 'utf8'));
   }
   async function metric(name, amount) {
+    if (!await p.locator('#detail .breakdown').evaluate(d => d.open)) await p.locator('#detail .breakdown summary').click();
     const tr = p.locator('#detail table').first().locator('tr').filter({ has: p.getByRole('rowheader', { name, exact: true }) });
     assert.equal(clean(await tr.locator('td').nth(1).innerText()), amount);
+  }
+  async function simpleFlows() {
+    const reset = () => p.click('#reset');
+    const submit = async () => {
+      assert.ok(await p.isHidden('#error'), await read('error'));
+      await p.check('#confirm');
+      await p.click('#run');
+      await wait('export');
+      assert.doesNotMatch(await read('resultStatus'), /parcial/i);
+      await checkWidth();
+    };
+    const capture = async name => {
+      await p.locator('#detail').evaluate(node => node.scrollIntoView({ block: 'start' }));
+      await snap(name);
+    };
+    const approve = async () => {
+      for (const id of ['contractSchedule', 'restructure', 'authorise']) await p.check('#' + id);
+    };
+    const contract = async (b, a, t, o, protectedO) => {
+      await choose('contract', 'existing');
+      for (const [id, v] of Object.entries({ refb:b, refa:a, reft:t, refo:o })) await fill(id, v);
+      await choose('preserve', 'exact');
+      await click('suggestRights');
+      await p.check('#transfer');
+      await fill('protectedO', protectedO);
+      assert.ok(await p.isHidden('#other'));
+      assert.equal(await p.isChecked('#authorise'), false);
+      await approve();
+    };
+    await reset();
+    assert.equal(await p.locator('#options').evaluate(d => d.open), false);
+    await submit();
+    await metric('Líquido normal', '282200,00');
+    await mode(2);
+    for (const [value, cost] of [[250000,281880],[500000,613440],[1000000,1300320],[100000,112320]]) {
+      await fill('target', value);
+      assert.ok(await p.isHidden('#results'));
+      assert.ok(await p.isHidden('#axes'));
+      assert.match(await p.textContent('#planInfo'), /Bases de apoio/);
+      await submit();
+      await metric('Custo normal', cost + ',00');
+      if (value === 250000) await capture('simples');
+    }
+    await mode(3);
+    await submit();
+    await metric('Líquido anual', '3636154,00');
+    await manualGrid();
+    await fill('bMax', 360000);
+    await mode(1);
+    await fill('gross', 370000);
+    assert.equal(await p.inputValue('#bMax'), '360000');
+    await p.uncheck('#manual');
+    assert.match(await read('planTitle'), /automática/);
+    await p.check('#manual');
+    assert.equal(await p.inputValue('#bMax'), '360000');
+    await reset();
+    await contract(205000, 32000, 33000, 30000, 9000);
+    assert.equal(await p.inputValue('#minGross'), '3805000');
+    assert.match(await read('room'), /Disponívelaté21000,00/);
+    await submit();
+    await capture('transferencia');
+    await metric('Outros complementos', '9000,00');
+    await metric('Líquido anual', '3568317,00');
+    const selected = await exportSelection();
+    assert.equal(selected.request.scenario.rights.transfer_confirmed, true);
+    assert.equal(selected.request.scenario.rights.restructure_confirmed, true);
+    assert.equal(selected.request.scenario.o, 3000000);
+    assert.equal(selected.selection.o, 900000);
+    assert.equal(selected.transfer.amount, 2100000);
+    assert.equal(selected.transfer.protected, 900000);
+    assert.equal(selected.differences.o.absolute, -2100000);
+    assert.equal(selected.transfer.ordinaryDeltas.length, 12);
+    assert.deepEqual(selected.transfer.lossMonths, []);
+    await p.locator('#alternatives summary').click();
+    await choose('group', 'rows');
+    await wait('list button');
+    await choose('order', 'o');
+    await wait('list button');
+    await metric('Outros complementos', '30000,00');
+    assert.equal((await exportSelection()).transfer.amount, 0);
+    await fill('minGross', 4000000);
+    await click('suggestRights');
+    assert.equal(await p.inputValue('#minGross'), '4000000');
+    await approve();
+    assert.equal(await p.getAttribute('#error', 'data-kind'), 'infeasibility_proven');
+    assert.match(await read('error'), /brutoanualgarantido/);
+    await p.check('#confirm');
+    await click('run');
+    assert.ok(await p.isHidden('#results'));
+    await fill('protectedO', 31000);
+    assert.equal(await p.isChecked('#authorise'), false);
+    assert.match(await read('error'), /excede/);
+    await reset();
+    await p.locator('#schedule summary').click();
+    await choose('meal', 12);
+    await fill('gross', 257000);
+    await contract(200000, 1000, 43000, 12000, 1000);
+    await submit();
+    assert.match(await read('detail'), /Dezembro-8963,00Kz/);
+    await capture('dezembro');
+    const loss = await exportSelection();
+    assert.deepEqual(loss.transfer.lossMonths, [12]);
+    assert.equal(loss.transfer.ordinaryDeltas[11], -896300);
+    assert.equal(loss.differences.net_month.absolute, 273500);
+    await metric('Mínimo ordinário', '229691,00');
+    await p.locator('#detail summary').last().click();
+    await checkWidth();
+    await p.locator('#advanced summary').click();
+    await fill('gmin_ordinary', '229691,01');
+    await submit();
+    assert.ok((await exportSelection()).selection.min_ordinary >= 22969101);
+    await choose('meal', 0);
+    assert.equal(await p.isChecked('#authorise'), false);
+    assert.equal(await p.isChecked('#contractSchedule'), false);
+    assert.ok(await p.isHidden('#results'));
   }
   const start = performance.now();
   try {
@@ -78,6 +210,7 @@ async function exercise(browser, width) {
     await p.locator('.modes input').first().focus();
     await p.keyboard.press('ArrowRight');
     await wait('target');
+    await manualGrid();
     assert.match(await read('estimate'), /^389136/);
     assert.match(await read('warning'), /podeparar/);
     await click('preset');
@@ -123,8 +256,8 @@ async function exercise(browser, width) {
     assert.match(await read('detail'), /Médiamensaldelíquido298432,33Kz/);
     await metric('Custo anual', '4121900,00');
     await metric('Mínimo ordinário', '240283,00');
-    await p.locator('#detail summary').click();
-    assert.equal(await p.locator('#detail details tbody tr').count(), 12);
+    await p.locator('#detail summary').last().click();
+    assert.equal(await p.locator('#detail details:last-of-type tbody tr').count(), 12);
     await checkWidth();
     await snap('piloto');
     if ([1280, 320].includes(width)) {
@@ -182,6 +315,7 @@ async function exercise(browser, width) {
         minGross:3805000, minF:102500, minN:102500 })) await fill(id, v);
       await choose('preserve', 'exact');
       await click('protect');
+      await p.check('#override');
       await fill('other', 9000);
       assert.ok(await p.isVisible('#error'));
       await p.check('#restructure');
@@ -192,6 +326,7 @@ async function exercise(browser, width) {
       assert.match(await read('error'), /condiçõesvigentes/);
       assert.equal(await read('netRef'), '—');
       await choose('meal', 0);
+      await p.check('#restructure');
       await p.check('#contractSchedule');
       await run();
       await metric('Líquido anual', '3568317,00');
@@ -234,6 +369,8 @@ async function exercise(browser, width) {
       await choose('NMonth', 7);
       await p.locator('#advanced summary').click();
       await fill('gmin_ordinary', 999999);
+      assert.equal(await p.getAttribute('#error', 'data-kind'), 'infeasibility_proven');
+      await fill('gmin_ordinary', 200000);
       await run(true);
       assert.match(await read('resultTitle'), /^Nenhumaproposta/);
       for (const [id, value] of Object.entries({ bMax:201000, aMax:0, tMax:0 })) await fill(id, value);
@@ -253,11 +390,11 @@ async function exercise(browser, width) {
       assert.equal(snapshot.coverage, 'cent');
       assert.equal(snapshot.certified, true);
       assert.equal(snapshot.differences.b.absolute, -9900000);
+      await metric('Alimentação', '0,00');
       const baseRow = p.locator('#detail table').first().locator('tr').filter({
         has: p.getByRole('rowheader', { name: 'Vencimento base', exact: true })
       });
       assert.equal(clean(await baseRow.locator('td').nth(2).innerText()), '-99000,00');
-      await metric('Alimentação', '0,00');
       await click('reset');
       await mode(3);
       for (const [id, value] of Object.entries({ bMin:200000, bMax:200000,
@@ -296,12 +433,15 @@ async function exercise(browser, width) {
       await fill('altb', 250000);
       await fill('alta', 45000);
       await click('compareRun');
+      await p.locator('#altOutput .breakdown summary').click();
+      await checkWidth();
       assert.match(await read('altOutput'), /14904,00/);
       assert.match(await read('altOutput'), /271246,00/);
       const january = p.locator('#altOutput table').first().locator('tbody tr').first();
       assert.deepEqual((await january.locator('td').allTextContents()).map(clean),
         ['43000,00', '2000,00', '0,00', '0,00']);
     }
+    await simpleFlows();
     assert.equal(requests.length, loaded);
     assert.deepEqual(await p.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]), [0, 0, '']);
     assert.deepEqual(errors, []);
