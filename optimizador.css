@@ -59,7 +59,7 @@ button.primary:hover{background:#00513c}
 [aria-invalid=true]{border-color:#b62913}
 :focus-visible{outline:3px solid #197bb3;outline-offset:3px}
 .reference :focus-visible,header :focus-visible{outline-color:var(--gold)}
-.sr,.modes input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+.sr,.modes input{position:absolute;clip-path:inset(50%);overflow:hidden;white-space:nowrap;width:1px;height:1px;min-height:0;opacity:0;padding:0}
 .modes{grid-template-columns:repeat(3,1fr);gap:4px;border:none;border-radius:11px;background:#eaf0f5;margin:17px 0 12px;padding:4px}
 .modes span{padding:8px 3px;display:grid;align-items:center;height:100%;min-height:43px;border-radius:8px;text-align:center;font-size:.83rem;cursor:pointer}
 .modes input:checked+span{background:var(--ink);color:white}
