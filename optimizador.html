@@ -40,39 +40,37 @@
 <label>Líquido mínimo<input id="target" value="250000"></label>
 <label>Aplicar ao<select id="metric"><option value="net_month">Mês normal</option><option value="min_ordinary">Mínimo ordinário</option><option value="min_effective">Mínimo efectivo</option><option value="net_year">Total anual</option></select></label>
 <label>Custo a minimizar<select id="cost"><option value="cost_month">Mensal normal</option><option value="cost_year">Anual</option></select></label>
-</div><button id="preset" type="button">Carregar exemplo de 250 000 Kz</button>
+</div><button id="preset" type="button">Repor exemplo avançado de 250 000 Kz</button>
 <small id="presetNote">Para nova contratação. Substitui os dados por um exemplo sintético com pesquisa focalizada.</small></div>
 <div id="m3" hidden><label>Orçamento patronal anual<input id="budget" value="4200000"></label></div>
 </section>
 <section>
 <h2>Composição de referência</h2>
-<p>Indique o ponto de partida. A referência e as propostas usam os mesmos calendários e percentagens.</p>
-<div id="refFields" class="fields"></div>
+<p><span id="sampleNote">Exemplo fictício editável.</span> Indique o ponto de partida. A referência e as propostas usam os mesmos calendários e percentagens.</p>
+<div id="refFields" class="fields"></div><small id="scheduleInfo"></small>
 </section>
 <section id="existing" hidden>
 <h2>Direitos do contrato existente</h2>
-<p>Declare os pisos garantidos. Esta simulação não reconstitui o histórico do trabalhador.</p>
+<p>Declare os pisos garantidos. Pode preencher os campos vazios com a referência e depois confirmar ou corrigir os valores.</p>
+<button type="button" id="suggestRights">Sugerir pisos nos campos vazios</button>
+<p id="floorStatus" role="status"></p>
 <div class="fields">
 <label>Vencimento base<select id="preserve"><option value="floor">Pelo menos o actual</option><option value="exact">Exactamente o actual</option></select></label>
 <label>Bruto anual garantido<input id="minGross"></label>
 <label>Férias · mínimo nominal<input id="minF"></label>
 <label>Natal · mínimo nominal<input id="minN"></label>
 </div>
+<label class="check"><input type="checkbox" id="transfer">Permitir transferir parte de outros complementos para alimentação e transporte</label>
+<div id="transferBox" hidden>
+<label>Parcela mensal protegida de outros complementos<input id="protectedO"></label>
+<p id="room"></p>
+<small>Uma transferência reposta no ano pode reduzir o líquido nos meses sem subsídio. Pode definir um mínimo mensal ordinário em Garantias.</small>
+<label class="check"><input type="checkbox" id="authorise">Confirmo que a parte disponível pode ser transferida para aumentos genuínos de alimentação e transporte.</label>
+</div>
 <label class="check"><input type="checkbox" id="restructure">Confirmo a admissibilidade de reestruturar rubricas de alimentação, transporte ou outros complementos apenas para esta simulação.</label>
 <label class="check"><input type="checkbox" id="contractSchedule">Declaro que os calendários de alimentação e transporte, as percentagens e os meses das gratificações são os vigentes no contrato e serão mantidos nas propostas.</label>
 <p>Se as condições diferirem ou forem desconhecidas, use a comparação isolada como hipótese ilustrativa. O base pode afectar as gratificações, indemnizações e outros direitos. Confirme as condições aplicáveis.</p>
-<button type="button" id="protect">Aplicar rubricas actuais como pisos</button>
 </section>
-<details open><summary>Limites da pesquisa</summary>
-<p>Os extremos entram na grelha. O passo e a âncora definem os pontos intermédios.</p>
-<div id="axes"></div>
-<div class="fields">
-<label>Outros fixos na proposta<input id="other" value="0"></label>
-<label>Piso de remuneração mensal<input id="minimum"></label>
-</div>
-<small id="floorHelp"></small>
-<button id="coarse" type="button">Usar passos de 5 000 Kz</button>
-</details>
 <details id="schedule"><summary>Calendário e gratificações</summary>
 <p>12 meses de serviço, base constante e um pagamento por gratificação. O mês de pagamento pode coincidir.</p>
 <div class="fields" id="dates"></div>
@@ -80,12 +78,26 @@
 <label>Situação contributiva<select id="status"><option value="normal">Normal</option><option value="retired">Reformado</option></select></label>
 <small>Estas escolhas ficam fixas durante a pesquisa.</small>
 </details>
-<details id="advanced"><summary>Garantias e precisão</summary>
+<details id="advanced"><summary>Garantias de líquido e Pareto</summary>
 <p>Garantias adicionais de líquido. Deixe em branco para não exigir o respectivo mínimo.</p>
 <div id="guarantees" class="fields"></div>
 <label>Objectivos de Pareto<select id="fifth"><option value="">4 · Líquidos e custos mensais e anuais</option><option value="b">5 · Incluir também o maior base</option><option value="min_ordinary">5 · Incluir também o maior mínimo ordinário</option></select></label>
+</details>
+<details id="options"><summary>Opções avançadas</summary>
+<label>Piso de remuneração mensal<input id="minimum"></label>
+<small id="floorHelp"></small>
+<label class="check"><input type="checkbox" id="manual">Personalizar a grelha e a precisão</label>
+<div id="custom" hidden>
+<p>Desmarque para regressar à sugestão automática. Os parâmetros personalizados ficam disponíveis nesta página.</p>
+<button type="button" id="protect">Aplicar rubricas actuais como pisos</button>
+<div id="axes"></div>
+<label id="overrideLabel" class="check"><input id="override" type="checkbox">Definir outro valor fixo de complementos</label>
+<label id="otherLabel">Outros fixos na proposta<input id="other" value="0"></label>
+<label id="oStepLabel">Passo de outros complementos<input id="oStep"></label>
+<button type="button" id="coarse">Usar passos de 5 000 Kz</button>
 <label class="check"><input type="checkbox" id="refine">Refinar uma amostra em torno dos extremos e de outros pontos da fronteira</label>
 <div class="fields" id="refineFields" hidden><label>Passo local<input id="fine" value="100"></label><label>Raio local<input id="radius" value="1000"></label></div>
+</div>
 <label>Máximo de avaliações<input id="limit" inputmode="numeric"></label>
 </details>
 </div>
@@ -98,9 +110,10 @@
 <details><summary>Detalhe da referência</summary><div id="refDetail"></div></details>
 </section>
 <section class="panel preflight">
-<h2>Pesquisa prevista</h2>
+<h2 id="planTitle">Pesquisa automática</h2>
 <div id="estimate" aria-live="polite"></div>
 <p id="coverage"></p>
+<details id="planDetails"><summary>Limites, passos e pontos de apoio</summary><div id="planInfo"></div></details>
 <div id="warning" class="alert" hidden></div>
 <p id="policy" class="policy"></p>
 <h3>Âmbito da pesquisa</h3>
@@ -120,9 +133,12 @@
 </form>
 <section id="results" class="panel" hidden tabindex="-1">
 <div class="heading"><h2 id="resultTitle"></h2><a href="#setup">Editar cenário</a></div>
-<p id="resultStatus" role="status"></p>
+<p id="resultObjective"></p><p id="resultStatus" role="status"></p>
 <p id="context"></p>
 <div id="selection" hidden>
+<div id="detail" tabindex="-1"></div>
+<button id="export" type="button" hidden>Descarregar só a selecção e a referência (JSON)</button>
+<details id="alternatives"><summary>Alternativas, empates e fronteira de Pareto</summary>
 <div class="fields">
 <label>Conjunto<select id="group"><option value="best">Melhores e empates</option><option value="frontier">Fronteira de Pareto</option><option value="rows">Todas as admissíveis</option></select></label>
 <label>Ordenar por<select id="order"><option value="">Ordem de avaliação</option><option value="net_month">Maior líquido normal</option><option value="net_year">Maior líquido anual</option><option value="cost_month">Menor custo normal</option><option value="cost_year">Menor custo anual</option><option value="b">Maior base</option><option value="min_ordinary">Maior mínimo ordinário</option></select></label>
@@ -131,8 +147,7 @@
 <div id="list"></div>
 <nav aria-label="Páginas de resultados"><button id="prev">Anterior</button><span id="page"></span><button id="next">Seguinte</button></nav>
 <button id="peers" hidden></button>
-<button id="export" type="button" hidden>Descarregar só a selecção e a referência (JSON)</button>
-<div id="detail" tabindex="-1"></div>
+</details>
 </div>
 </section>
 <details class="panel" id="compare"><summary>Comparação isolada · sem recomendações</summary>
@@ -147,7 +162,7 @@
 <button class="primary" id="compareRun">Simular hipótese isolada</button>
 <div role="alert" class="alert" id="altError" hidden></div><div id="altOutput" tabindex="-1"></div>
 </details>
-<details class="panel"><summary>Fontes oficiais e questões em aberto</summary>
+<details class="panel sources"><summary>Fontes oficiais e questões em aberto</summary>
 <p id="validity"></p>
 <p>R1 é uma interpretação operacional provisória. Carecem de confirmação a imputação do INSS ao Natal, o tratamento de gratificações acima de 100%, a unidade e a ordem do arredondamento, a acumulação anual irregular, o fraccionamento e a remissão do artigo 38.º. A certificação matemática respeita ao domínio e aos pressupostos declarados. A confirmação fiscal e contratual requer verificação própria.</p>
 <ul>
