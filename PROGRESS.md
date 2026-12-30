@@ -300,3 +300,11 @@ O [relatório de aceitação](ACCEPTANCE.md) reúne rastreabilidade v0.3/A01–A
 - Só admitir O variável com autorização específica em contrato existente, pisos protegidos e reposição mensal e anual por incrementos genuínos de A/T. Conferir o domínio de quatro variáveis, empates e Pareto por força bruta independente nas três modalidades.
 - Fornecer sugestões deterministas e editáveis para os três modos, incluindo alvos baixos e de 250 mil, 500 mil e um milhão Kz. Medir posições, avaliações, tempo e memória. Distinguir heurística, grelha, limite e cobertura ao cêntimo.
 - Validar incompatibilidades antes da execução e distinguir dados inválidos, condições necessárias violadas e avisos. Documentar API, provas, limitações e retoma da interface em adenda v0.3.1.
+
+### Resultado da unidade 7A
+
+A [adenda v0.3.1](ADENDA-v0.3.1.md) descreve a autorização da transferência, o piso protegido, as provas de reposição, a sugestão de malha, os diagnósticos e os ensaios. Os commits a33c28a, 7d52bb1 e 90f371c registam critérios, cálculo e planeamento com testes. A opção permanece desactivada por omissão. O relatório de cada transferência identifica diferenças ordinárias mensais e meses de perda mesmo quando a soma anual fica protegida.
+
+- Node 50/50 em 31,283 s. Comparação com o JSON privado original, 16 045 campos mensais, 38 cenários anuais e 456 linhas, 26 966 campos do optimizador incluindo 90 candidatos. Piloto com 3 142 avaliações e 170 na fronteira. Sem divergência nos testes anteriores.
+- Chromium local nas duas montagens da fase 6 a 1280, 390, 320 e 280 px. Simulador e seis contratos em 10,308/10,218 s, módulo anual em 3,449/2,882 s, Worker em 3,698/3,218 s e fluxos anteriores do optimizador em 35,933/29,814 s. Estes ensaios verificam a compatibilidade da interface anterior. A nova API foi exercitada directamente em Node.
+- Repetição pelos comandos de ACCEPTANCE.md, incluindo tests/planning.test.cjs. A retoma 7B requer aceitação da coordenação. Consumir suggest e preflight, mostrar o âmbito das amostras e a perda mensal de cada transferência, usar O da linha no detalhe e adaptar a leitura móvel. A UI e os mecanismos de publicação ficaram fora desta unidade.
