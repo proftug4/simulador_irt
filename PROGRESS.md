@@ -293,3 +293,10 @@ Resultados da repetição. Node 43/43 em 48,65 s. Coincidiram os 16 045 campos m
 A aceitação independente da fase 5 incidiu sobre `262f53e`. A fase 6 corrige a apresentação de cêntimos por quociente e resto, com arredondamento da média apenas para apresentação, e completa o JSON com o pedido exacto, dimensões, refinamento, limites, cobertura, causa da interrupção e contagens. O pedido inclui as confirmações aplicáveis. O ficheiro voluntário identifica o escopo de selecção e referência. As decisões matemáticas e os motores fiscais são os da fase 5.
 
 O [relatório de aceitação](ACCEPTANCE.md) reúne rastreabilidade v0.3/A01–A17 e C01–C10, observações dos auditores e da coordenação, reprodução local e plano condicionado de integração, publicação e reversão. A medição final da fase 6 cabe à coordenação. O navegador e o oráculo externo continuam a exigir verificação manual antes de integrar.
+
+## Unidade 7A — critérios prévios sobre 7a0691c
+
+- Manter pedidos v0.3 com O fixo, 43 testes Node, três oráculos externos, seis contratos WebMCP e as duas entradas HTTP locais.
+- Só admitir O variável com autorização específica em contrato existente, pisos protegidos e reposição mensal e anual por incrementos genuínos de A/T. Conferir o domínio de quatro variáveis, empates e Pareto por força bruta independente nas três modalidades.
+- Fornecer sugestões deterministas e editáveis para os três modos, incluindo alvos baixos e de 250 mil, 500 mil e um milhão Kz. Medir posições, avaliações, tempo e memória. Distinguir heurística, grelha, limite e cobertura ao cêntimo.
+- Validar incompatibilidades antes da execução e distinguir dados inválidos, condições necessárias violadas e avisos. Documentar API, provas, limitações e retoma da interface em adenda v0.3.1.
