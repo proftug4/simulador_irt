@@ -131,12 +131,14 @@ const optimiser2027 = (() => {
     const rules = irps2027.profiles.R1;
     const minimum = q.minimum_pay === undefined ? rules.generalMinimumPay : integer(q.minimum_pay);
     check(minimum >= rules.generalMinimumPay, 'Regime de mínimo especial fora do âmbito.');
-    const annual = annual2027.prepare(s);
+    const fixedAnnual = annual2027.prepare(s);
     check(s && ['new', 'existing'].includes(s.contract) && !s.exceptional &&
       (s.profile === undefined || s.profile === 'R1'), 'Só se admite o cenário regular R1.');
     const o = s.o ?? 0;
-    record(domain, axes);
-    const grid = Object.fromEntries(axes.map(k => [k, axis(domain[k])]));
+    const transfer = s.rights?.transfer_confirmed === true;
+    const variables = transfer ? [...axes, 'o'] : axes;
+    record(domain, variables);
+    const grid = Object.fromEntries(variables.map(k => [k, axis(domain[k])]));
     const { b, a, t } = grid;
     check(b.min > 0, 'O vencimento base mínimo deve ser estritamente positivo.');
     check(a.max <= rules.mealMonth && t.max <= rules.transportMonth, 'Excesso de A/T reservado a comparação.');
@@ -152,6 +154,11 @@ const optimiser2027 = (() => {
       check([...axes, 'o'].every(k => ref[k] === rights[k]), 'A referência deve reproduzir as rubricas originais.');
       check(b.min >= rights.b && (preserve !== 'exact' || (b.min === rights.b && b.max === rights.b)),
         'Base existente não preservada.');
+      if (transfer) {
+        check(o === rights.o && grid.o.min >= rights.min_o && grid.o.max === o,
+          'Mantenha outros complementos entre o piso protegido e o original, incluindo o valor original.');
+        check(a.min >= rights.a && t.min >= rights.t, 'Preserve os mínimos originais de alimentação e transporte.');
+      }
       check(rights.restructure_confirmed || (a.min >= rights.a && t.min >= rights.t && o >= rights.o),
         'Reestruturação por confirmar.');
     }
@@ -179,11 +186,22 @@ const optimiser2027 = (() => {
       refinement = { step: 100 * mathCore.CENTS, radius: stepDefault, centres: 8, ...refine };
       const { step, radius, centres } = refinement;
       check(integer(step) > 0 && integer(radius) > 0 && integer(centres) > 0 && centres <= 64 &&
-        axes.every(k => grid[k].min === grid[k].max || step < grid[k].step), 'Refinamento inválido.');
+        variables.every(k => grid[k].min === grid[k].max || step < grid[k].step), 'Refinamento inválido.');
     }
-    const estimate = BigInt(a.size) * BigInt(t.size) * BigInt(mode === 'M1' ? 1 : b.size);
-    const complete = axes.every(k => grid[k].size === grid[k].max - grid[k].min + 1);
+    const estimate = BigInt(grid.o?.size ?? 1) * BigInt(a.size) * BigInt(t.size) * BigInt(mode === 'M1' ? 1 : b.size);
+    const complete = variables.every(k => grid[k].size === grid[k].max - grid[k].min + 1);
     const objective = mode === 'M1' ? 'net_month' : mode === 'M2' ? cost : 'net_year';
+    // O percorre o ciclo exterior. Conservar apenas a última preparação anual.
+    const options = { ...fixed, meal_calendar: refYear.meal_calendar, transport_calendar: refYear.transport_calendar };
+    const original = rights && { ...rights };
+    let lastO = o, evaluate = fixedAnnual;
+    function annual({ b, a, t, o: candidateO }) {
+      if (candidateO !== lastO) {
+        evaluate = annual2027.prepare({ ...options, rights: original, o: candidateO });
+        lastO = candidateO;
+      }
+      return evaluate({ b, a, t });
+    }
     return { annual, o, minimum, guarantees, grid, estimate: String(estimate), complete, objective,
       budget, refinement, mode, fixed_gross, budget_year, keys: directions(fifth), reference: summary(refYear), referenceNotices: refYear.notices,
       rights: rights ? { ...rights } : null,
@@ -211,15 +229,20 @@ const optimiser2027 = (() => {
   function* candidates(p, centre) {
     const refine = centre && p.refinement;
     const { b, a, t } = p.grid;
-    if (p.mode === 'M1') {
-      for (const av of points(a, centre?.a, refine)) for (const tv of points(t, centre?.t, refine)) {
-        const bv = p.fixed_gross - p.o - av - tv;
-        const local = !refine || Math.abs(bv - centre.b) <= refine.radius;
-        yield local && onAxis(bv, b, refine ? refine.step : b.step) ? { b: bv, a: av, t: tv } : null;
+    const complements = p.grid.o ? points(p.grid.o, centre?.o, refine) : [p.o];
+    for (const o of complements) yield* slice(o);
+
+    function* slice(o) {
+      if (p.mode === 'M1') {
+        for (const av of points(a, centre?.a, refine)) for (const tv of points(t, centre?.t, refine)) {
+          const bv = p.fixed_gross - o - av - tv;
+          const local = !refine || Math.abs(bv - centre.b) <= refine.radius;
+          yield local && onAxis(bv, b, refine ? refine.step : b.step) ? { b: bv, a: av, t: tv, o } : null;
+        }
+      } else {
+        for (const bv of points(b, centre?.b, refine)) for (const av of points(a, centre?.a, refine))
+          for (const tv of points(t, centre?.t, refine)) yield { b: bv, a: av, t: tv, o };
       }
-    } else {
-      for (const bv of points(b, centre?.b, refine)) for (const av of points(a, centre?.a, refine))
-        for (const tv of points(t, centre?.t, refine)) yield { b: bv, a: av, t: tv };
     }
   }
 
@@ -241,7 +264,9 @@ const optimiser2027 = (() => {
         if (visits >= p.budget.visits) { stop = 'visits'; return; }
         visits++;
         if (!item) continue;
-        const key = [item.b, item.a, item.t].join(',');
+        if (p.grid.o && p.o - item.o > annual2027.transferCapacity(p.rights, item.a, item.t,
+          p.scenario.meal_calendar.length, p.scenario.transport_calendar.length)) continue;
+        const key = [item.b, item.a, item.t, item.o].join(',');
         if (seen.has(key)) continue;
         if (evaluations >= p.budget.evaluations) { stop = 'evaluations'; return; }
         // Reservar o pior custo da inserção antes de a iniciar. Nunca publicar uma fronteira a meio.

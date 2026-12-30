@@ -26,13 +26,25 @@ const annual2027 = (() => {
       return null;
     }
     const keys = ['b', 'a', 't', 'o', 'min_f', 'min_n'];
-    const floors = fields(input, keys, ['min_gross_year', 'restructure_confirmed']);
+    const floors = fields(input, keys, ['min_gross_year', 'restructure_confirmed', 'min_o', 'transfer_confirmed']);
     const { min_gross_year, restructure_confirmed = false } = input;
     if (!keys.every(k => Object.hasOwn(input, k)) || !Object.hasOwn(input, 'min_gross_year') ||
         !Number.isSafeInteger(min_gross_year) || min_gross_year <= 0 ||
         !floors.min_f || !floors.min_n || typeof restructure_confirmed !== 'boolean')
       throw new RangeError('Indica as rubricas existentes e os pisos das gratificações e do bruto anual.');
+    if (Object.hasOwn(input, 'min_o') || Object.hasOwn(input, 'transfer_confirmed')) {
+      if (!restructure_confirmed || input.transfer_confirmed !== true || integer(input.min_o) > floors.o)
+        throw new RangeError('Confirme a transferência e indique a parcela protegida entre zero e o complemento original.');
+      floors.min_o = input.min_o;
+      floors.transfer_confirmed = true;
+    }
     return { ...floors, min_gross_year, restructure_confirmed };
+  }
+
+  // Reposição pelos aumentos efectivos de A/T, em mês normal e em doze meses.
+  function transferCapacity(rights, a, t, mealMonths, transportMonths) {
+    const da = a - rights.a, dt = t - rights.t;
+    return Math.min(da + dt, Math.floor((mealMonths * da + transportMonths * dt) / months.length));
   }
 
   // Distinguir uma composição inadmissível de erros de parâmetros ou de cálculo.
@@ -61,6 +73,8 @@ const annual2027 = (() => {
     const meal = calendar(meal_calendar);
     const transport = calendar(transport_calendar);
     const floors = rights(contract, config.rights);
+    if (floors?.transfer_confirmed && (o < floors.min_o || o > floors.o))
+      throw new RightsError('Complemento fora do intervalo de transferência autorizado.');
     if (typeof profile !== 'string' || !Object.hasOwn(irps2027.profiles, profile))
       throw new RangeError('Perfil anual inválido.');
     const r = irps2027.profiles[profile];
@@ -88,6 +102,9 @@ const annual2027 = (() => {
       if (floors && (b < floors.b || f < floors.min_f || n < floors.min_n ||
           (!floors.restructure_confirmed && (a < floors.a || t < floors.t || o < floors.o))))
         throw new RightsError('Redução de base, gratificações ou rubricas protegidas.');
+      if (floors?.transfer_confirmed && (a < floors.a || t < floors.t ||
+          floors.o - o > transferCapacity(floors, a, t, meal.length, transport.length)))
+        throw new RightsError('Aumentos de alimentação e transporte insuficientes para repor o complemento.');
       const normal = irps2027.monthly({ ...common, b, a, t });
       const sum = Object.fromEntries(totals.map(k => [k, 0]));
       const rows = [], ordinary = [], withoutBonus = [];
@@ -120,5 +137,5 @@ const annual2027 = (() => {
     };
   }
 
-  return Object.freeze({ RightsError, prepare, calculate: (composition, options) => prepare(options)(composition) });
+  return Object.freeze({ RightsError, prepare, transferCapacity, calculate: (composition, options) => prepare(options)(composition) });
 })();
